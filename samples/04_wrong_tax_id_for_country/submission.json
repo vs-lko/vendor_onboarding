@@ -1,0 +1,16 @@
+{
+  "legal_name": "Lakeshore Fabrication LLC",
+  "country": "US",
+  "tax_id": "27AABCL3345Q1Z3",
+  "address": "2210 Harbor Blvd, Cleveland, OH 44113",
+  "contact_email": "ap@lakeshorefab.com",
+  "bank_account_holder": "Lakeshore Fabrication LLC",
+  "bank_account_number": "4417820093",
+  "bank_code": "021000021",
+  "registration_number": "OH-2019-0048821",
+  "documents": {
+    "tax_certificate": "tax_certificate.pdf",
+    "bank_proof": "bank_proof.pdf",
+    "company_registration": "company_registration.pdf"
+  }
+}

@@ -1,0 +1,9 @@
+fastapi==0.168.5
+google-genai==3.12.0
+pymupdf==2.3
+python-dotenv==1.2.5
+python-multipart==0.0.37
+python-stdnum==2.2
+RapidFuzz==4.0.1
+requests==2.34.2
+uvicorn==0.58.0

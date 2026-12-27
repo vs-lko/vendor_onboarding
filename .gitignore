@@ -1,0 +1,12 @@
+.env
+*.db
+__pycache__/
+.venv/
+.pytest_cache/
+uploads/
+node_modules/
+web/dist/
+ASA Case Study*.pdf
+.vscode/
+STUDY_GUIDE.md
+BLUEPRINT.md

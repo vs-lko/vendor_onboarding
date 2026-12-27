@@ -1,0 +1,296 @@
+{
+ "050478ff5d2b24aba33154ae0a536c9790a8f625baf9b47f7be69e6a0f948d78": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": "Pennine Packaging Ltd",
+   "account_number": "GB82WEST12345698765432",
+   "address": null,
+   "bank_code": "12-34-56",
+   "bank_name": "West Bank plc",
+   "doc_type": "bank_proof",
+   "legal_name": null,
+   "registration_number": null,
+   "tax_id": null
+  }
+ },
+ "053daf763830923d9581ba1f9da848ad6291985ea3a2d07eedfe579b3e34b5c9": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "12 GIDC Estate, Vadodara 390010",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "company_registration",
+   "legal_name": "Zenith Industrial Supply Pvt Ltd",
+   "registration_number": "U74999GJ2020PTC115577",
+   "tax_id": null
+  }
+ },
+ "0d21fa00832d11c2a255ebbfead5a1e6dfe5b3f16b4ca4a1993bf3a599b622bb": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": "Kestrel Trading Corp",
+   "account_number": "004510087219",
+   "address": null,
+   "bank_code": "HDFC0000045",
+   "bank_name": "HDFC Bank Ltd",
+   "doc_type": "bank_proof",
+   "legal_name": null,
+   "registration_number": null,
+   "tax_id": null
+  }
+ },
+ "143fa64c00750d925d4937a9272a7664f3ab7d28a076e9051677fcc1490fcae9": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "2210 Harbor Blvd, Cleveland, OH 44113",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "tax_certificate",
+   "legal_name": "Lakeshore Fabrication LLC",
+   "registration_number": null,
+   "tax_id": "27AABCL3345Q1Z3"
+  }
+ },
+ "16eafba12e9a4c5582e3ebef35d2183f13e65ec7674a3bd235b5e8da1f585b4b": {
+  "provider": "openrouter:nvidia/nemotron-3.5-super-vl:free",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "Plot 14, Peenya Industrial Area, Bengaluru 560058",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "company_registration",
+   "legal_name": "Meridian Precision Tools Pvt Ltd",
+   "registration_number": "U29299KA2018PTC112233",
+   "tax_id": null
+  }
+ },
+ "1de0ea9904450f027aff8499682b45d111ace176a6f7965036e53dfcdc9ed2f9": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "Unit 8, Andheri East, Mumbai 400093",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "tax_certificate",
+   "legal_name": "Kestrel Trading Pvt Ltd",
+   "registration_number": null,
+   "tax_id": "27AAECK6120M1ZE"
+  }
+ },
+ "243d8aecf02e7313239e5fe25451e9b8b9a3904c9d6e091df9fd25a88f932ebb": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "Unit 3, Calder Park, Wakefield WF4 3QZ",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "tax_certificate",
+   "legal_name": "Pennine Packaging Ltd",
+   "registration_number": null,
+   "tax_id": "GB200000026"
+  }
+ },
+ "2b7ef68d0ad4b488f8ff1f34267aac17d697edd32648f58680ce4150c158f282": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "Unit 8, Andheri East, Mumbai 400093",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "company_registration",
+   "legal_name": "Kestrel Trading Pvt Ltd",
+   "registration_number": "U51909MH2017PTC298145",
+   "tax_id": null
+  }
+ },
+ "2de7e047b67af6f670ad30160613c9497b3c4758506ccfe050283fe9ea296be2": {
+  "provider": "openrouter:nvidia/nemotron-3.5-super-vl:free",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "Plot 14, Peenya Industrial Area, Bengaluru 560058",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "tax_certificate",
+   "legal_name": "Meridian Precision Tools Pvt Ltd",
+   "registration_number": null,
+   "tax_id": "29AABCM4821K1ZB"
+  }
+ },
+ "4424212a58561db078be3fc2a1f7b99041d47a2195adb981ec97e4cd57e4bf9f": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "Unit 3, Calder Park, Wakefield WF4 3QZ",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "company_registration",
+   "legal_name": "Pennine Packaging Ltd",
+   "registration_number": "09876543",
+   "tax_id": null
+  }
+ },
+ "61664557762671ec94a36b862b8b3be7f6b75f187ba92b3d26282e0b7104478d": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "2210 Harbor Blvd, Cleveland, OH 44113",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "company_registration",
+   "legal_name": "Lakeshore Fabrication LLC",
+   "registration_number": "OH-2019-0048821",
+   "tax_id": null
+  }
+ },
+ "7b0e2f4baeb39216076fbcc2d4a79194a9b907666d63cb19a9d594727ac1689f": {
+  "provider": "openrouter:nvidia/nemotron-3.5-super-vl:free",
+  "result": {
+   "account_holder": "Meridian Precision Tools Pvt Ltd",
+   "account_number": "918020047731205",
+   "address": null,
+   "bank_code": "UTIB0001532",
+   "bank_name": "Axis Bank Ltd",
+   "doc_type": "bank_proof",
+   "legal_name": null,
+   "registration_number": null,
+   "tax_id": null
+  }
+ },
+ "8eb4484076cd657a6f5c7e29752ffd7a5a3f4b79c05988775955963ba03096d6": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "12 GIDC Estate, Vadodara 390010",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "tax_certificate",
+   "legal_name": "Zenith Industrial Supply Pvt Ltd",
+   "registration_number": null,
+   "tax_id": "24AAFCZ7788R1Z2"
+  }
+ },
+ "958284a536eaad27cd033d8a909059415d1101e78bc58dd890825b72ad359e52": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": "Lakeshore Fabrication LLC",
+   "account_number": "4417820093",
+   "address": null,
+   "bank_code": "021000021",
+   "bank_name": "JPMorgan Chase Bank, N.A.",
+   "doc_type": "bank_proof",
+   "legal_name": null,
+   "registration_number": null,
+   "tax_id": null
+  }
+ },
+ "9ab69b655163e29400505abc308faa0bf4e2c4f30021fc0312f9919057ed198e": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "Unit 8, Andheri East, Mumbai 400093",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "tax_certificate",
+   "legal_name": "Kestrel Trading Pvt Ltd",
+   "registration_number": null,
+   "tax_id": "27AAECK6120M1ZE"
+  }
+ },
+ "9b957cc29f06319ae468d3a725f680b76464090870b3a0721f950e6ffcbfa23d": {
+  "provider": "openrouter:nvidia/nemotron-3.5-super-vl:free",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "Unit 3, Calder Park, Wakefield WF4 3QZ",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "other",
+   "legal_name": "Pennine Packaging Ltd",
+   "registration_number": null,
+   "tax_id": null
+  }
+ },
+ "a321b322c4ef7486d441647d43ff79920a32c2537f897e47584f71d9e430c06d": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "Unit 8, Andheri East, Mumbai 400093",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "company_registration",
+   "legal_name": "Kestrel Trading Pvt Ltd",
+   "registration_number": "U51909MH2017PTC298145",
+   "tax_id": null
+  }
+ },
+ "cedee4e73a4d9b1c10439070dd854d11aa6c5a44b6ce4e8541a0612acf54eacb": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "Unit 3, Calder Park, Wakefield WF4 3QZ",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "company_registration",
+   "legal_name": "Pennine Packaging Ltd",
+   "registration_number": "09876543",
+   "tax_id": null
+  }
+ },
+ "e9a92e17bd00ff38191be20bbad8251c78a2b0283be971e033b4961f905c1db1": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": "Sunrise Enterprises",
+   "account_number": "004510087219",
+   "address": null,
+   "bank_code": "HDFC0000045",
+   "bank_name": "HDFC Bank Ltd",
+   "doc_type": "bank_proof",
+   "legal_name": null,
+   "registration_number": null,
+   "tax_id": null
+  }
+ },
+ "fc68a7002efb548f48d79d15d8502c14b17d0ec03e4bcff00fe0309d26527d04": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": "Zenith Industrial Supply Pvt Ltd",
+   "account_number": "50100234567890",
+   "address": null,
+   "bank_code": "HDFC0004562",
+   "bank_name": "HDFC Bank Ltd",
+   "doc_type": "bank_proof",
+   "legal_name": null,
+   "registration_number": null,
+   "tax_id": null
+  }
+ },
+ "fd62ec123314059c81dfbe420d8d0122f3df3c1bd831a6c93a6b7e01ca58c0c7": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "Unit 3, Calder Park, Wakefield WF4 3QZ",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "tax_certificate",
+   "legal_name": "Pennine Packaging Ltd",
+   "registration_number": null,
+   "tax_id": "GB200000026"
+  }
+ }
+}

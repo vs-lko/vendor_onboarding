@@ -1,0 +1,16 @@
+{
+  "legal_name": "Pennine Packaging Ltd",
+  "country": "GB",
+  "tax_id": "GB200000026",
+  "address": "Unit 3, Calder Park, Wakefield WF4 3QZ",
+  "contact_email": "accounts@penninepack.co.uk",
+  "bank_account_holder": "Pennine Packaging Ltd",
+  "bank_account_number": "GB82WEST12345698765432",
+  "bank_code": "12-34-56",
+  "registration_number": "09876543",
+  "documents": {
+    "tax_certificate": "tax_certificate.pdf",
+    "bank_proof": "bank_proof.pdf",
+    "company_registration": "company_registration.pdf"
+  }
+}

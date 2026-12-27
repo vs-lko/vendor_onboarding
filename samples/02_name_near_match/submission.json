@@ -1,0 +1,16 @@
+{
+  "legal_name": "Kestrel Trading Pvt Ltd",
+  "country": "IN",
+  "tax_id": "27AAECK6120M1ZE",
+  "address": "Unit 8, Andheri East, Mumbai 400093",
+  "contact_email": "finance@kestreltrading.in",
+  "bank_account_holder": "Kestrel Trading Corp",
+  "bank_account_number": "004510087219",
+  "bank_code": "HDFC0000045",
+  "registration_number": "U51909MH2017PTC298145",
+  "documents": {
+    "tax_certificate": "tax_certificate.pdf",
+    "bank_proof": "bank_proof.pdf",
+    "company_registration": "company_registration.pdf"
+  }
+}

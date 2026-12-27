@@ -1,0 +1,16 @@
+{
+  "legal_name": "Meridian Precision Tools Pvt Ltd",
+  "country": "IN",
+  "tax_id": "29AABCM4821K1ZB",
+  "address": "Plot 14, Peenya Industrial Area, Bengaluru 560058",
+  "contact_email": "accounts@meridian-tools.co.in",
+  "bank_account_holder": "Meridian Precision Tools Pvt Ltd",
+  "bank_account_number": "918020047731205",
+  "bank_code": "UTIB0001532",
+  "registration_number": "U29299KA2018PTC112233",
+  "documents": {
+    "tax_certificate": "tax_certificate.pdf",
+    "bank_proof": "bank_proof.pdf",
+    "company_registration": "company_registration.pdf"
+  }
+}

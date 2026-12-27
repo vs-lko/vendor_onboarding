@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: vendor-onboarding-desk
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/samples
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: REVIEW_PASSWORD
+        sync: false

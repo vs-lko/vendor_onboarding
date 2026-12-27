@@ -1,0 +1,47 @@
+{
+  "01_happy_path": {
+    "status": "APPROVED",
+    "rules": [],
+    "note": "Clean Indian vendor, everything consistent."
+  },
+  "02_name_near_match": {
+    "status": "PENDING",
+    "rules": [
+      "R-BANK-02"
+    ],
+    "note": "Bank holder 'Kestrel Trading Corp' vs legal 'Kestrel Trading Pvt Ltd': close (~86%), so ask to clarify."
+  },
+  "03_name_clear_mismatch": {
+    "status": "REJECTED",
+    "rules": [
+      "R-BANK-03"
+    ],
+    "note": "Bank holder is a completely different name: fraud signal."
+  },
+  "04_wrong_tax_id_for_country": {
+    "status": "PENDING",
+    "rules": [
+      "R-TAX-01"
+    ],
+    "note": "US vendor submitted an Indian GSTIN as its tax ID."
+  },
+  "05_wrong_document": {
+    "status": "PENDING",
+    "rules": [
+      "R-DOC-02"
+    ],
+    "note": "Utility bill attached where bank proof is required."
+  },
+  "05b_wrong_document_resubmitted": {
+    "status": "APPROVED",
+    "rules": [],
+    "note": "Vendor resubmits scenario 05 with the real bank letter: approved, linked to the earlier PENDING case."
+  },
+  "06_duplicate_bank_account": {
+    "status": "REJECTED",
+    "rules": [
+      "R-DUP-01"
+    ],
+    "note": "Bank account already registered to Bharat Components Pvt Ltd."
+  }
+}
