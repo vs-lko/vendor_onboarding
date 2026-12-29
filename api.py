@@ -2,10 +2,10 @@
 import hmac
 import json
 import os
+import re
 import tempfile
 from collections import Counter, defaultdict
 from contextlib import asynccontextmanager
-from datetime import datetime
 from pathlib import Path
 
 import pymupdf
@@ -17,12 +17,15 @@ from pydantic import BaseModel, Field
 
 import db
 from pipeline import checks, comms, evidence
-from pipeline.rules import REQUIRED_DOCS, REQUIRED_FIELDS, RULES
+from pipeline.rules import (ADDRESS_MATCH, NAME_EXACT_MATCH, NAME_NEAR_MATCH, REQUIRED_DOCS, REQUIRED_FIELDS,
+                            RULES, WEIGHTS)
 from pipeline.runner import run_case
 from seed import SAMPLES, seed
 
 load_dotenv(db.ROOT / ".env")
 MAX_FILE = 5 * 1024 * 1024
+MAX_PHOTO = 10 * 1024 * 1024
+PHOTO_MAGIC = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")  # JPEG, PNG
 MANUAL_REVIEW_MINUTES = 25  # assumption used for "hours saved"
 ACTIONS = {"APPROVE": "APPROVED", "REJECT": "REJECTED", "REQUEST_INFO": "PENDING"}
 
@@ -96,14 +99,17 @@ def comparison(form, extracted):
              ("tax_id", "tax_certificate", "tax_id"), ("bank_account_holder", "bank_proof", "account_holder"),
              ("legal_name", "bank_proof", "account_holder"),
              ("bank_account_number", "bank_proof", "account_number"), ("bank_code", "bank_proof", "bank_code"),
-             ("registration_number", "company_registration", "registration_number")]
+             ("registration_number", "company_registration", "registration_number"),
+             ("address", "tax_certificate", "address"), ("address", "company_registration", "address")]
     out = []
     for form_key, slot, doc_key in pairs:
         value = checks.doc(extracted, slot).get(doc_key)
         if not value:
             continue
         typed = form.get(form_key, "")
-        if "name" in form_key or "holder" in form_key:
+        if form_key == "address":
+            match = checks.same_address(typed, value)
+        elif "name" in form_key or "holder" in form_key:
             match = checks.similarity(typed, str(value)) >= 95
         else:
             match = checks._clean(typed) == checks._clean(str(value))
@@ -129,18 +135,45 @@ def clean_form(raw):
         data = json.loads(raw)
         docs = data.get("documents") or {}
         form = {k: str(data.get(k) or "")[:300] for k in REQUIRED_FIELDS}
-        form["documents"] = {str(k): str(v) for k, v in docs.items() if k in REQUIRED_DOCS}
+        form["documents"] = {str(k): pdf_name(str(v)) for k, v in docs.items() if k in REQUIRED_DOCS}
     except (ValueError, AttributeError):
         raise HTTPException(400, "submission.json is not a valid submission object")
     return form
 
 
-def read_pdf(upload):
-    data = upload.file.read(MAX_FILE + 1)
-    if len(data) > MAX_FILE:
-        raise HTTPException(413, f"{upload.filename}: larger than 5 MB")
+def pdf_name(name):
+    return re.sub(r"\.(jpe?g|png)$", ".pdf", name, flags=re.I)
+
+
+def photo_to_pdf(data):
+    """One-page PDF from a phone photo, so the rest of the pipeline only ever sees PDFs.
+    shortcut: EXIF rotation is ignored (the AI reads sideways text); rotate here if previews look wrong."""
+    with pymupdf.open(stream=data) as image:  # size comes from the header, before decoding: memory bomb
+        info = image[0].get_image_info()
+    if not info or info[0]["width"] * info[0]["height"] > 50_000_000:
+        raise ValueError("unreadable or too large")
+    pix = pymupdf.Pixmap(data)
+    if pix.alpha:
+        pix = pymupdf.Pixmap(pix, 0)
+    while max(pix.width, pix.height) > 2200:
+        pix.shrink(1)
+    with pymupdf.open(stream=pix.tobytes("jpg"), filetype="jpg") as image:
+        return image.convert_to_pdf()  # repeatable bytes: the same photo hits the same cache entry
+
+
+def read_document(upload):
+    """The upload as PDF bytes. Accepts a PDF, or a JPG/PNG photo."""
+    data = upload.file.read(MAX_PHOTO + 1)
+    photo = data.startswith(PHOTO_MAGIC)
+    if len(data) > (MAX_PHOTO if photo else MAX_FILE):
+        raise HTTPException(413, f"{upload.filename}: too large (PDF 5 MB, photo 10 MB)")
+    if photo:
+        try:
+            return photo_to_pdf(data)
+        except Exception:
+            raise HTTPException(400, f"{upload.filename}: cannot read this image")
     if not data.startswith(b"%PDF"):
-        raise HTTPException(400, f"{upload.filename}: not a PDF")
+        raise HTTPException(400, f"{upload.filename}: not a PDF, JPG or PNG")
     try:
         with pymupdf.open(stream=data) as pdf:
             if not 0 < pdf.page_count <= evidence.MAX_PAGES:
@@ -170,6 +203,33 @@ def samples():
     return [{"name": k, "note": v["note"], "expected": v["status"]} for k, v in expected.items()]
 
 
+def sample_folder(name):
+    if name not in {s["name"] for s in samples()}:
+        raise HTTPException(404, "Unknown sample")
+    return SAMPLES / name
+
+
+@app.get("/api/samples/{name}")
+def sample_form(name: str):
+    folder = sample_folder(name)
+    form = json.loads((folder / "submission.json").read_text(encoding="utf-8"))
+    return {**form, "documents": [s for s in REQUIRED_DOCS if (folder / f"{s}.pdf").is_file()]}
+
+
+@app.get("/api/samples/{name}/{slot}")
+def sample_file(name: str, slot: str):
+    path = sample_folder(name) / f"{slot}.pdf"
+    if slot not in REQUIRED_DOCS or not path.is_file():
+        raise HTTPException(404, "No such document")
+    return Response(path.read_bytes(), media_type="application/pdf")
+
+
+@app.get("/api/rules")
+def rulebook():
+    return {"rules": [{"id": k, "outcome": o, "title": t, "weight": WEIGHTS[k]} for k, (o, t) in RULES.items()],
+            "name_near": NAME_NEAR_MATCH, "name_exact": NAME_EXACT_MATCH, "address": ADDRESS_MATCH}
+
+
 @app.post("/api/runs")
 def run(sample: str = Form(""), parent_case_id: int | None = Form(None), files: list[UploadFile] = File([]),
         authorised: bool = Depends(password_ok), con=Depends(get_con)):
@@ -181,16 +241,14 @@ def run(sample: str = Form(""), parent_case_id: int | None = Form(None), files: 
         if not authorised:
             raise HTTPException(401, "Reviewer password needed to upload files")
         if len(files) > 4:
-            raise HTTPException(400, "Upload one .json and up to three PDFs")
+            raise HTTPException(400, "Upload one .json and up to three documents")
         jsons = [f for f in files if f.filename.lower().endswith(".json")]
         if len(jsons) != 1:
             raise HTTPException(400, "Include exactly one submission .json")
         form = clean_form(jsons[0].file.read(64_000))
-        blobs = {Path(f.filename).name: read_pdf(f) for f in files if f is not jsons[0]}
+        blobs = {pdf_name(Path(f.filename).name): read_document(f) for f in files if f is not jsons[0]}
     else:
-        folder = SAMPLES / sample
-        if sample not in {s["name"] for s in samples()}:
-            raise HTTPException(404, "Unknown sample")
+        folder = sample_folder(sample)
         form = json.loads((folder / "submission.json").read_text(encoding="utf-8"))
         blobs = {p.name: p.read_bytes() for p in folder.glob("*.pdf")}
     lines = (json.dumps(e, default=str) + "\n" for e in run_events(form, blobs, parent_case_id))
@@ -276,10 +334,6 @@ def analytics(con=Depends(get_con)):
     by_day = defaultdict(Counter)
     for c in all_cases:
         by_day[c["created_at"][:10]][c["status"]] += 1
-    durations = defaultdict(list)
-    for s in rows(con, "SELECT stage, started_at, ended_at FROM stage_events"):
-        durations[s["stage"]].append(
-            (datetime.fromisoformat(s["ended_at"]) - datetime.fromisoformat(s["started_at"])).total_seconds())
     reviewed = [c for c in all_cases if c["reviewed"]]
     auto = sum(c["machine_status"] == "APPROVED" for c in all_cases)
     return {
@@ -290,7 +344,6 @@ def analytics(con=Depends(get_con)):
         "rules": [{**r, "title": RULES.get(r["rule"], ("", ""))[1]} for r in rows(
             con, "SELECT rule_id AS rule, COUNT(DISTINCT case_id) AS cases FROM rule_hits GROUP BY rule_id ORDER BY cases DESC")],
         "countries": [{"country": k or "?", "cases": v} for k, v in Counter(c["country"] for c in all_cases).most_common()],
-        "stages": [{"stage": k, "seconds": round(sum(v) / len(v), 3)} for k, v in durations.items()],
         "reviewed": len(reviewed),
         "overridden": sum(c["status"] != c["machine_status"] for c in reviewed),
         "auto_approved": auto,
@@ -314,7 +367,10 @@ def portal(token: str, con=Depends(get_con)):
     case, form, _ = portal_case(con, token)
     msg = con.execute("SELECT body FROM outbox WHERE case_id=? AND kind='vendor' ORDER BY id DESC", (case["id"],)).fetchone()
     child = con.execute("SELECT portal_token FROM cases WHERE parent_case_id=?", (case["id"],)).fetchone()
-    can_fix = case["status"] == "PENDING" and not child
+    fired = {r["rule_id"] for r in rows(con, "SELECT rule_id FROM rule_hits WHERE case_id=? AND severity='PENDING'", case["id"])}
+    # an unreadable photo alone is our job to check, unless a reviewer has asked the vendor for something
+    ours = fired == {"R-CONF-01"} and not case["reviewed"]
+    can_fix = case["status"] == "PENDING" and not child and not ours
     return {"vendor": case["vendor_name"], "status": case["status"], "message": msg["body"] if msg else "",
             "can_resubmit": can_fix, "next_token": child["portal_token"] if child else None,
             "form": {k: form.get(k, "") for k in REQUIRED_FIELDS} if can_fix else None,
@@ -333,7 +389,7 @@ def portal_resubmit(token: str, fields: str = Form(...), tax_certificate: Upload
     for slot, upload in zip(REQUIRED_DOCS, (tax_certificate, bank_proof, company_registration)):
         previous = checks.doc_path(db.UPLOADS / str(case["id"]), old.get("documents", {}).get(slot))
         if upload:
-            files[f"{slot}.pdf"] = read_pdf(upload)
+            files[f"{slot}.pdf"] = read_document(upload)
         elif previous:
             files[f"{slot}.pdf"] = previous.read_bytes()
         if f"{slot}.pdf" in files:

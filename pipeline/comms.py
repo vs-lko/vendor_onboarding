@@ -6,11 +6,13 @@ ASK = {
     "R-FORM-01": "Please complete the missing field on the onboarding form.",
     "R-DOC-01": "Please upload the missing document.",
     "R-DOC-02": "Please upload the correct document (for bank proof: a bank letter or cancelled cheque).",
+    "R-DOC-03": "Please send a bank letter issued within the last 6 months.",
     "R-TAX-01": "Please provide the tax registration number issued in your country of registration.",
     "R-TAX-02": "Please confirm the correct tax ID and send a certificate that matches it.",
     "R-BANK-01": "Please re-check your bank details and send a bank letter that matches them.",
     "R-BANK-02": "Please confirm the exact legal name on the bank account, or send a bank letter explaining the difference.",
-    "R-CONF-01": "Please send a clear, digital copy of the document (not a photo or scan).",
+    "R-CONF-01": "If you have a digital copy of this document, please send it.",
+    "R-ADDR-01": "Please confirm your registered address and send a certificate that shows it.",
     "R-GEO-01": "Please confirm your country of registration and that your bank account is held in that country.",
 }
 
@@ -21,6 +23,11 @@ def draft(status, form, hits):
     if status == "APPROVED":
         return [dict(to=to, kind="vendor", subject="Vendor onboarding approved",
                      body=f"Dear {name},\n\nYour onboarding is complete and you have been approved as a vendor.\n\nAccounts Payable")]
+    if status == "PENDING" and {h["rule"] for h in hits if h["severity"] == PENDING} == {"R-CONF-01"}:
+        # nothing is wrong with the vendor's details: a person just has to read a photo or scan
+        return [dict(to=to, kind="vendor", subject="We are checking your documents",
+                     body=f"Dear {name},\n\nWe received your documents and our team is checking them by hand. "
+                          "You do not need to do anything now.\n\nAccounts Payable")]
     if status == "PENDING":
         todo = "\n".join(f"- {h['message']}. {ASK[h['rule']]}" for h in hits if h["severity"] == PENDING)
         return [dict(to=to, kind="vendor", subject="Action needed to complete your vendor onboarding",

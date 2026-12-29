@@ -43,5 +43,12 @@
       "R-DUP-01"
     ],
     "note": "Bank account already registered to Bharat Components Pvt Ltd."
+  },
+  "07_old_bank_letter": {
+    "status": "PENDING",
+    "rules": [
+      "R-DOC-03"
+    ],
+    "note": "Everything matches, but the bank letter is dated March 2025: ask for a recent one."
   }
 }

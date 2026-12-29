@@ -1,12 +1,16 @@
 """API behaviour: full runs, path safety, evidence check, review, portal."""
+import io
 import json
+from datetime import date
 
+import pymupdf
 import pytest
+from fastapi import HTTPException, UploadFile
 from fastapi.testclient import TestClient
 
 import db
-from api import app
-from pipeline import checks, evidence
+from api import app, photo_to_pdf, read_document
+from pipeline import checks, comms, evidence
 from seed import SAMPLES, seed
 
 PASSWORD = {"x-review-password": "test-password"}
@@ -95,3 +99,54 @@ def test_name_mismatch_is_flagged_in_the_comparison(client):
 def test_linking_a_resubmission_needs_password(client):
     r = client.post("/api/runs", data={"sample": "01_happy_path", "parent_case_id": "1"})
     assert r.status_code == 401
+
+
+def test_a_different_address_on_a_certificate_is_pending():
+    form = {"legal_name": "Acme", "address": "Plot 14, Peenya Industrial Area, Bengaluru 560058"}
+    cert = lambda address: {"tax_certificate": {"doc_type": "tax_certificate", "address": address}}
+    assert checks.crossref(form, cert("PLOT 14 Peenya Industrial Area Bengaluru - 560058, Karnataka, India")) == []
+    assert [h["rule"] for h in checks.crossref(form, cert("7 Marine Drive, Mumbai 400002"))] == ["R-ADDR-01"]
+
+
+def test_sample_files_are_served_only_from_known_samples(client):
+    assert client.get("/api/samples/01_happy_path").json()["legal_name"]
+    assert client.get("/api/samples/01_happy_path/bank_proof").content.startswith(b"%PDF")
+    for url in ("/api/samples/..%2Fdata", "/api/samples/01_happy_path/..%2Fsubmission", "/api/samples/nope/bank_proof"):
+        assert client.get(url).status_code == 404
+
+
+def test_every_rule_has_a_weight_and_appears_in_the_rulebook(client):
+    assert len(client.get("/api/rules").json()["rules"]) == 15
+
+
+def test_photo_becomes_a_pdf_with_nothing_to_verify():
+    with pymupdf.open(SAMPLES / "01_happy_path" / "bank_proof.pdf") as letter:
+        photo = letter[0].get_pixmap(dpi=100).tobytes("jpg")
+    data = read_document(UploadFile(io.BytesIO(photo), filename="letter.jpg"))
+    assert data.startswith(b"%PDF") and data == photo_to_pdf(photo)
+    with pymupdf.open(stream=data) as pdf:
+        assert pdf.page_count == 1 and not pdf[0].get_text().strip()
+    with pytest.raises(HTTPException):
+        read_document(UploadFile(io.BytesIO(b"\xff\xd8\xffgarbage"), filename="bad.jpg"))
+
+
+def test_vendor_with_only_unreadable_documents_is_not_asked_to_fix_anything():
+    only = [{"rule": "R-CONF-01", "severity": "PENDING", "message": "x", "evidence": ""}]
+    assert "do not need to do anything" in comms.draft("PENDING", {"legal_name": "A"}, only)[0]["body"]
+
+
+def test_bank_letter_age():
+    bank = lambda issued: {"bank_proof": {"doc_type": "bank_proof", "issue_date": issued}}
+    rules = lambda issued: [h["rule"] for h in checks.crossref({}, bank(issued))]
+    assert rules("2020-01-01") == ["R-DOC-03"]
+    assert rules(date.today().isoformat()) == rules(None) == rules("last week") == []
+
+
+def test_portal_does_not_ask_for_a_fix_when_only_our_check_is_needed(client):
+    con = db.connect()
+    case_id = db.create_case(con, {"legal_name": "Photo Co"})
+    db.add_hit(con, case_id, "R-CONF-01", "PENDING", "x")
+    db.finish_case(con, case_id, "PENDING", "R-CONF-01")
+    token = con.execute("SELECT portal_token FROM cases WHERE id=?", (case_id,)).fetchone()[0]
+    con.close()
+    assert client.get(f"/api/portal/{token}").json()["can_resubmit"] is False

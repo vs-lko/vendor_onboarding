@@ -1,57 +1,87 @@
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api'
-import { Problem, STATUS, Title, useLoad } from '../ui'
+import { Badge, needsReview, Problem, STATUS, Title, useLoad } from '../ui'
 
-const BLUE = '#2a78d6'
 const axis = { tick: { fontSize: 12, fill: '#52514e' }, tickLine: false, axisLine: { stroke: '#cbd5e1' } }
+const COUNTRY = { IN: 'India', US: 'United States', GB: 'United Kingdom' }
 
-const Tile = ({ name, value, note }) => (
-  <div className="card">
-    <div className="text-sm text-slate-500">{name}</div>
-    <div className="mt-1 text-3xl font-bold">{value}</div>
-    {note && <div className="mt-1 text-xs text-slate-500">{note}</div>}
-  </div>
-)
+const Tile = ({ name, value, note, to }) => {
+  const body = (
+    <>
+      <div className="text-sm font-medium text-slate-500">{name}</div>
+      <div className="mt-2 text-3xl font-bold tracking-tight">{value}</div>
+      <div className="mt-1 text-xs text-slate-500">{note}</div>
+    </>
+  )
+  return to ? <Link to={to} className="card block transition hover:border-blue-700">{body}</Link> : <div className="card">{body}</div>
+}
 
-// Single-series horizontal bars: one hue, value shown at the end, tooltip on hover.
-const Bars = ({ title, data, x, y, unit }) => (
+// Ranked list with a proportional bar: long labels stay readable and every value is printed.
+const Ranked = ({ title, items }) => {
+  const max = Math.max(1, ...items.map(i => i.value))
+  return (
+    <section className="card">
+      <h2 className="h2">{title}</h2>
+      {!items.length && <p className="text-sm text-slate-500">Nothing yet.</p>}
+      <ul className="space-y-3">
+        {items.map(i => (
+          <li key={i.name}>
+            <div className="mb-1 flex justify-between gap-3 text-sm"><span>{i.name}</span><b className="tabular-nums">{i.value}</b></div>
+            <div className="h-2 rounded bg-slate-100"><div className="h-2 rounded bg-[#2a78d6]" style={{ width: `${(100 * i.value) / max}%` }} /></div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+const CaseList = ({ title, cases, empty, more }) => (
   <section className="card">
-    <h2 className="h2">{title}</h2>
-    <ResponsiveContainer width="100%" height={Math.max(120, data.length * 34 + 30)}>
-      <BarChart data={data} layout="vertical" margin={{ left: 10, right: 40 }}>
-        <XAxis type="number" hide />
-        <YAxis type="category" dataKey={y} width={130} {...axis} />
-        <Tooltip formatter={(v, _, p) => [`${v} ${unit}`, p.payload.title || p.payload[y]]} />
-        <Bar dataKey={x} fill={BLUE} radius={[0, 4, 4, 0]} barSize={18} label={{ position: 'right', fontSize: 12 }} />
-      </BarChart>
-    </ResponsiveContainer>
+    <div className="flex items-baseline justify-between"><h2 className="h2">{title}</h2>{more && <Link className="text-sm text-blue-800 underline" to={more}>View all</Link>}</div>
+    {!cases.length && <p className="text-sm text-slate-500">{empty}</p>}
+    <ul className="divide-y divide-slate-100">
+      {cases.map(c => (
+        <li key={c.id}>
+          <Link to={`/cases/${c.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50">
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{c.vendor_name || 'Unknown vendor'}</span>
+              <span className="block truncate text-xs text-slate-500">#{c.id} · risk {c.score} · {c.summary}</span>
+            </span>
+            <Badge status={c.status} />
+          </Link>
+        </li>
+      ))}
+    </ul>
   </section>
 )
 
 export default function Overview() {
-  const { data, error } = useLoad(() => api('/analytics'), [])
-  if (!data) return <><Title title="Overview" /><Problem error={error} />{!error && <p>Loading…</p>}</>
-  const s = data.statuses
+  const { data, error } = useLoad(() => Promise.all([api('/analytics'), api('/cases')]), [])
+  if (!data) return <><Title title="Dashboard" /><Problem error={error} />{!error && <p>Loading…</p>}</>
+  const [a, cases] = data
+  const s = a.statuses
+  const queue = needsReview(cases)
+  const share = n => (a.total ? Math.round((100 * n) / a.total) : 0)
   return (
     <>
-      <Title title="Overview" sub="Every number is computed from the logged runs.">
-        <Link className="btn" to="/run">Run a submission</Link>
+      <Title title="Dashboard" sub={`Vendor checks at a glance.${a.demo ? ` ${a.demo} of ${a.total} cases are seeded demo data.` : ''}`}>
+        <Link className="btn" to="/run">+ New vendor</Link>
       </Title>
-      {data.demo > 0 && <p className="mb-4 text-sm text-slate-600">{data.demo} of {data.total} cases are seeded demo data.</p>}
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <Tile name="Total cases" value={data.total} />
-        <Tile name="Approved" value={s.APPROVED || 0} />
-        <Tile name="Waiting (pending)" value={s.PENDING || 0} />
-        <Tile name="Rejected" value={s.REJECTED || 0} />
-        <Tile name="Hours saved" value={data.hours_saved}
-          note={`Estimate: ${data.auto_approved} auto-approved × ${data.minutes_per_manual_review} min manual review`} />
+        <Tile name="Submissions" value={a.total} note="All runs" to="/cases" />
+        <Tile name="Auto-approved" value={`${share(a.auto_approved)}%`} note={`${a.auto_approved} needed no person`} to="/cases?status=APPROVED" />
+        <Tile name="Need your review" value={queue.length} note="Not yet looked at" to="/queue" />
+        <Tile name="Rejected" value={s.REJECTED || 0} note="Stopped before payment" to="/cases?status=REJECTED" />
+        <Tile name="Hours saved" value={a.hours_saved} note={`Estimate: ${a.minutes_per_manual_review} min per auto-approval`} />
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <section className="card xl:col-span-2">
-          <h2 className="h2">Cases per day by current status</h2>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <CaseList title="Needs your attention" cases={queue.slice(0, 5)} empty="Nothing is waiting." more="/queue" />
+        <CaseList title="Latest submissions" cases={cases.slice(0, 5)} empty="No runs yet." more="/cases" />
+        <section className="card lg:col-span-2">
+          <h2 className="h2">Submissions per day by current status</h2>
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={data.by_day}>
+            <BarChart data={a.by_day}>
               <CartesianGrid vertical={false} stroke="#e2e8f0" />
               <XAxis dataKey="day" {...axis} />
               <YAxis allowDecimals={false} width={30} {...axis} />
@@ -62,14 +92,15 @@ export default function Overview() {
             </BarChart>
           </ResponsiveContainer>
         </section>
-        <Bars title="Cases by rule fired" data={data.rules} x="cases" y="rule" unit="cases" />
-        <Bars title="Cases by country" data={data.countries} x="cases" y="country" unit="cases" />
-        <Bars title="Average seconds per stage" data={data.stages} x="seconds" y="stage" unit="s" />
-        <section className="card">
-          <h2 className="h2">Human review</h2>
-          <p className="text-3xl font-bold">{data.overridden} <span className="text-base font-normal text-slate-500">of {data.reviewed} reviewed cases changed the machine decision</span></p>
-          <p className="mt-3 text-sm text-slate-600">A high override rate means a rule or threshold needs tuning.</p>
-        </section>
+        <Ranked title="Why vendors get stopped" items={a.rules.map(r => ({ name: r.title, value: r.cases }))} />
+        <div className="space-y-4">
+          <Ranked title="Vendors by country" items={a.countries.map(c => ({ name: COUNTRY[c.country] || c.country, value: c.cases }))} />
+          <section className="card">
+            <h2 className="h2">Human review</h2>
+            <p className="text-sm"><b className="text-2xl">{a.overridden}</b> of {a.reviewed} reviewed cases changed the machine decision.</p>
+            <p className="mt-2 text-xs text-slate-500">A high override rate means a rule or threshold needs tuning.</p>
+          </section>
+        </div>
       </div>
     </>
   )

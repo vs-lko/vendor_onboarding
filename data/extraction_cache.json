@@ -27,6 +27,21 @@
    "tax_id": null
   }
  },
+ "09ac3f64a400925a81fcc06e8c23047ed595662cb6a703395809ebd3b2c57aa0": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": "Cauvery Agro Exports Pvt Ltd",
+   "account_number": "30211984456701",
+   "address": null,
+   "bank_code": "SBIN0000827",
+   "bank_name": "State Bank of India",
+   "doc_type": "bank_proof",
+   "issue_date": "2025-03-10",
+   "legal_name": null,
+   "registration_number": null,
+   "tax_id": null
+  }
+ },
  "0d21fa00832d11c2a255ebbfead5a1e6dfe5b3f16b4ca4a1993bf3a599b622bb": {
   "provider": "gemini:gemini-3.5-flash-lite",
   "result": {
@@ -81,6 +96,21 @@
    "legal_name": "Kestrel Trading Pvt Ltd",
    "registration_number": null,
    "tax_id": "27AAECK6120M1ZE"
+  }
+ },
+ "213bcad4c22baaa38a9338c773f71e72f4fe783501cd932910d849524cd0edfd": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "21 Avinashi Road, Coimbatore 641018",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "tax_certificate",
+   "issue_date": "2019-03-14",
+   "legal_name": "Cauvery Agro Exports Pvt Ltd",
+   "registration_number": null,
+   "tax_id": "33AAGCC5512P1ZJ"
   }
  },
  "243d8aecf02e7313239e5fe25451e9b8b9a3904c9d6e091df9fd25a88f932ebb": {
@@ -262,6 +292,21 @@
    "doc_type": "bank_proof",
    "legal_name": null,
    "registration_number": null,
+   "tax_id": null
+  }
+ },
+ "fbc1866be12588b028f4ec0a33a22edca8c53faaf680bd37ae498db8e28de79f": {
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "result": {
+   "account_holder": null,
+   "account_number": null,
+   "address": "21 Avinashi Road, Coimbatore 641018",
+   "bank_code": null,
+   "bank_name": null,
+   "doc_type": "company_registration",
+   "issue_date": "2018-02-02",
+   "legal_name": "Cauvery Agro Exports Pvt Ltd",
+   "registration_number": "U01100TZ2016PTC027654",
    "tax_id": null
   }
  },

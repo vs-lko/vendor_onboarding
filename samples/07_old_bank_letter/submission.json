@@ -1,0 +1,16 @@
+{
+  "legal_name": "Cauvery Agro Exports Pvt Ltd",
+  "country": "IN",
+  "tax_id": "33AAGCC5512P1ZJ",
+  "address": "21 Avinashi Road, Coimbatore 641018",
+  "contact_email": "accounts@cauveryagro.co.in",
+  "bank_account_holder": "Cauvery Agro Exports Pvt Ltd",
+  "bank_account_number": "30211984456701",
+  "bank_code": "SBIN0000827",
+  "registration_number": "U01100TZ2016PTC027654",
+  "documents": {
+    "tax_certificate": "tax_certificate.pdf",
+    "bank_proof": "bank_proof.pdf",
+    "company_registration": "company_registration.pdf"
+  }
+}

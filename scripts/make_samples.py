@@ -4,14 +4,19 @@ All data is invented. Tax IDs are made checksum-valid with python-stdnum so only
 """
 import json
 import string
+import tempfile
+import zipfile
+from datetime import date
 from pathlib import Path
 
+import pymupdf
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from stdnum.gb import vat as gb_vat
 from stdnum.in_ import gstin as in_gstin
 
 OUT = Path(__file__).resolve().parent.parent / "samples"
+PACK = OUT.parent / "web" / "public" / "test-vendor.zip"
 
 
 def make_gstin(state: str, pan: str) -> str:
@@ -77,7 +82,9 @@ def docs(folder: Path, v: dict, bank_proof_kind: str = "bank") -> None:
         pdf(folder / "bank_proof.pdf", "Bank Account Confirmation Letter", v["bank_name"],
             [("Account holder name", v["bank_account_holder"]), ("Account number", v["bank_account_number"]),
              ("Bank code (IFSC / routing / sort code)", v["bank_code"]), ("Branch", "Main Branch"),
-             ("Account type", "Current account")], "Issued by the bank on request of the account holder.")
+             ("Account type", "Current account")]
+            + ([("Date of issue", v["letter_date"])] if "letter_date" in v else []),
+            "Issued by the bank on request of the account holder.")
     else:  # wrong document: a utility bill instead of bank proof
         pdf(folder / "bank_proof.pdf", "Electricity Bill - Billing Period Oct 2026", "Pennine Power & Light plc",
             [("Customer name", v["legal_name"]), ("Service address", v["address"]),
@@ -93,12 +100,31 @@ def scenario(name: str, v: dict, expected_status: str, expected_rules: list, not
     v = dict(v)
     v.setdefault("doc_tax_id", v["tax_id"])
     docs(folder, v, bank_proof_kind)
-    form_keys = ["legal_name", "country", "tax_id", "address", "contact_email", "bank_account_holder",
-                 "bank_account_number", "bank_code", "registration_number"]
-    sub = {k: v[k] for k in form_keys}
+    sub = {k: v[k] for k in FORM_KEYS}
     sub["documents"] = {d: f"{d}.pdf" for d in ("tax_certificate", "bank_proof", "company_registration")}
     (folder / "submission.json").write_text(json.dumps(sub, indent=2), encoding="utf-8")
     return name, {"status": expected_status, "rules": expected_rules, "note": note}
+
+
+FORM_KEYS = ["legal_name", "country", "tax_id", "address", "contact_email", "bank_account_holder",
+             "bank_account_number", "bank_code", "registration_number"]
+
+
+def test_pack(v: dict) -> None:
+    """web/public/test-vendor.zip: values to type, three PDFs and a "photo" of the bank letter."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        docs(folder, {**v, "doc_tax_id": v["tax_id"]})
+        with pymupdf.open(folder / "bank_proof.pdf") as letter:
+            letter[0].get_pixmap(dpi=120).save(folder / "bank_proof_photo.jpg")
+        (folder / "type_these.txt").write_text(
+            "Invented test vendor. Type these into New vendor > Fill a form, then attach the three PDFs.\n"
+            "To try a photo, attach bank_proof_photo.jpg as the bank proof instead.\n\n"
+            + "".join(f"{k.replace('_', ' ')}: {v[k]}\n" for k in FORM_KEYS), encoding="utf-8")
+        PACK.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(PACK, "w", zipfile.ZIP_DEFLATED) as z:
+            for f in sorted(folder.iterdir()):
+                z.write(f, f.name)
 
 
 def main() -> None:
@@ -138,6 +164,21 @@ def main() -> None:
         bank_account_number="50100234567890",  # already on file for Bharat Components Pvt Ltd: the defect
         bank_code="HDFC0004562", bank_name="HDFC Bank Ltd", registration_number="U74999GJ2020PTC115577")
 
+    cauvery = dict(
+        legal_name="Cauvery Agro Exports Pvt Ltd", country="IN",
+        tax_id=make_gstin("33", "AAGCC5512P"), address="21 Avinashi Road, Coimbatore 641018",
+        contact_email="accounts@cauveryagro.co.in", bank_account_holder="Cauvery Agro Exports Pvt Ltd",
+        bank_account_number="30211984456701", bank_code="SBIN0000827", bank_name="State Bank of India",
+        registration_number="U01100TZ2016PTC027654", letter_date="2025-03-10")
+
+    # not a sample: a new vendor someone can upload by hand, so the AI really reads it
+    nilgiri = dict(
+        legal_name="Nilgiri Instruments Pvt Ltd", country="IN",
+        tax_id=make_gstin("36", "AAHCN9021L"), address="5 Jubilee Hills, Hyderabad 500033",
+        contact_email="finance@nilgiri-instruments.in", bank_account_holder="Nilgiri Instruments Pvt Ltd",
+        bank_account_number="62340187559012", bank_code="ICIC0000084", bank_name="ICICI Bank Ltd",
+        registration_number="U33112TG2019PTC131415", letter_date=date.today().isoformat())
+
     expected = dict([
         scenario("01_happy_path", meridian, "APPROVED", [], "Clean Indian vendor, everything consistent."),
         scenario("02_name_near_match", kestrel, "PENDING", ["R-BANK-02"],
@@ -153,7 +194,10 @@ def main() -> None:
                  "Vendor resubmits scenario 05 with the real bank letter: approved, linked to the earlier PENDING case."),
         scenario("06_duplicate_bank_account", zenith, "REJECTED", ["R-DUP-01"],
                  "Bank account already registered to Bharat Components Pvt Ltd."),
+        scenario("07_old_bank_letter", cauvery, "PENDING", ["R-DOC-03"],
+                 "Everything matches, but the bank letter is dated March 2025: ask for a recent one."),
     ])
+    test_pack(nilgiri)
     (OUT / "expected.json").write_text(json.dumps(expected, indent=2), encoding="utf-8")
     print(f"Wrote {len(expected)} scenarios to {OUT}")
 

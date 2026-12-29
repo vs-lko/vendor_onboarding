@@ -48,7 +48,7 @@ export default function Portal() {
               ))}
               {data.documents.map(slot => (
                 <label key={slot} className="block text-sm font-medium">{label(slot)} (leave empty to keep the previous file)
-                  <input type="file" accept=".pdf" className="mt-1 block w-full text-sm" onChange={e => setFiles({ ...files, [slot]: e.target.files[0] })} />
+                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="mt-1 block w-full text-sm" onChange={e => setFiles({ ...files, [slot]: e.target.files[0] })} />
                 </label>
               ))}
               <button className="btn" disabled={busy}>{busy ? 'Checking…' : 'Submit'}</button>

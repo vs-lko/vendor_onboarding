@@ -11,10 +11,12 @@ Return JSON with exactly these keys (use null when the document does not show th
 doc_type: one of {DOC_TYPES}. tax_certificate = government tax registration (GST/EIN/VAT);
   bank_proof = a letter or cheque from a bank showing account holder and account number;
   company_registration = certificate of incorporation/formation; other = anything else (e.g. a utility bill).
-legal_name, tax_id, address, registration_number, account_holder, account_number, bank_code, bank_name.
+legal_name, tax_id, address, registration_number, account_holder, account_number, bank_code, bank_name,
+issue_date (the date the document was issued, written as YYYY-MM-DD).
 Copy values exactly as printed. Do not guess or infer missing values."""
 
-CACHE_VERSION = "v1"  # bump when PROMPT changes so stale cache entries are ignored
+# Bump when PROMPT changes what existing fields mean. Not bumped for issue_date: older entries just lack it.
+CACHE_VERSION = "v1"
 
 
 def extract_document(con, path):

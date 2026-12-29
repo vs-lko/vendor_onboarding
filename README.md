@@ -22,10 +22,11 @@ Push this folder to a GitHub repository, then in Render choose **New > Blueprint
 ## What the app does
 | Screen | Purpose |
 |---|---|
-| Overview | Status counts, daily trend, rules fired, countries, stage timings, override count, estimated hours saved |
-| New run | A sample or your own upload, with each stage shown as it executes |
-| Cases / Review queue | Search and filter; the queue lists unreviewed pending and rejected cases, highest risk first |
-| Case | Reasons, form vs documents, highlighted evidence on the PDF, approve / reject / request info, messages, audit trail |
+| Dashboard | Key numbers, cases needing attention, latest submissions, daily trend, why vendors get stopped, countries |
+| New vendor | A sample, or a form with drag-and-drop PDFs, with each stage shown as it executes |
+| Rulebook | Every rule, its outcome and the matching thresholds, in plain words |
+| Cases / Review queue | Search, filter and CSV export; the queue lists unreviewed pending and rejected cases, highest risk first |
+| Case | Reasons, form vs documents, highlighted evidence on the PDF, approve / reject / request info, messages, audit trail, printable report |
 | Batch | Several samples, or a folder with one subfolder per vendor |
 | Vendor portal | Private link where a pending vendor fixes and resubmits; it never shows why someone was rejected |
 
@@ -54,13 +55,15 @@ Every stage is written to SQLite as it runs (that is the audit trail and what fe
 | R-GEO-01 | Country inconsistent (or unsupported) | PENDING |
 | R-DUP-01 | Bank account or tax ID already registered to a different vendor | REJECTED |
 | R-SAN-01 | Name resembles the blocklist | REJECTED |
+| R-ADDR-01 | Address on a certificate differs from the form | PENDING |
+| R-DOC-03 | Bank proof dated more than 6 months ago | PENDING |
 | R-CONF-01 | A value the AI read is not in the document's text (scan or misread) | PENDING |
 | R-INFO-01 | Free-email domain | info only |
 
 PENDING means the vendor can fix it. REJECTED means a fraud or risk signal: the vendor gets a neutral decline (never the reason) and the detail goes to a human.
 
 ## Sample scenarios (`samples/`)
-Happy path; near-match name (PENDING); clear name mismatch (REJECTED); wrong tax ID for the country (PENDING); wrong document attached (PENDING); the same vendor resubmitting corrected documents (APPROVED, linked to the earlier case); duplicate bank account (REJECTED). Expected results live in `samples/expected.json` and are enforced by `tests/`.
+Happy path; near-match name (PENDING); clear name mismatch (REJECTED); wrong tax ID for the country (PENDING); wrong document attached (PENDING); the same vendor resubmitting corrected documents (APPROVED, linked to the earlier case); duplicate bank account (REJECTED); bank letter older than 6 months (PENDING). Expected results live in `samples/expected.json` and are enforced by `tests/`.
 
 ## Assumptions
 - Countries in scope: India, US, UK.
@@ -71,7 +74,8 @@ Happy path; near-match name (PENDING); clear name mismatch (REJECTED); wrong tax
 - Extraction results are cached by file hash, so repeat runs are identical and use no API quota.
 
 ## Known limits
-- Scanned PDFs have no text layer, so their values cannot be verified and the case goes to a person.
+- Photos (JPG/PNG) and scanned PDFs are read by the AI but have no text to verify against, so the case goes to a person.
+- A bank letter with no date is not flagged as old.
 - The blocklist is a plain fuzzy name match, not a real sanctions screening.
 - One shared reviewer password, no user accounts. Case pages are readable by anyone with the link: test data only.
 - The risk score only orders the review queue; it never sets a status.

@@ -9,6 +9,7 @@ import re
 import time
 from pathlib import Path
 
+import pymupdf
 import requests
 from dotenv import load_dotenv
 
@@ -36,11 +37,20 @@ def _gemini(model, prompt, pdf, as_json):
     return _gemini_client.models.generate_content(model=model, contents=parts, config=cfg).text
 
 
+def _attachment(pdf):
+    """OpenRouter's free PDF engine reads only a text layer, so a scan or photo is sent as page images."""
+    uri = lambda mime, data: f"data:{mime};base64," + base64.b64encode(data).decode()
+    with pymupdf.open(stream=pdf) as doc:
+        if any(page.get_text().strip() for page in doc):
+            return [{"type": "file", "file": {"filename": "doc.pdf", "file_data": uri("application/pdf", pdf)}}]
+        return [{"type": "image_url", "image_url": {"url": uri("image/png", page.get_pixmap(dpi=120).tobytes("png"))}}
+                for page in list(doc)[:3]]
+
+
 def _openrouter(model, prompt, pdf, as_json):
     content = [{"type": "text", "text": prompt + ("\nReturn ONLY valid JSON." if as_json else "")}]
-    if pdf:  # our PDFs have a text layer, which OpenRouter's free pdf-text engine reads
-        content.append({"type": "file", "file": {
-            "filename": "doc.pdf", "file_data": "data:application/pdf;base64," + base64.b64encode(pdf).decode()}})
+    if pdf:
+        content += _attachment(pdf)
     r = requests.post("https://openrouter.ai/api/v1/chat/completions", timeout=90,
                       headers={"Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"].strip()},
                       json={"model": model, "messages": [{"role": "user", "content": content}]})

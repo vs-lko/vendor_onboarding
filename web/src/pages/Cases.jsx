@@ -1,16 +1,28 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
-import { Badge, Problem, Title, useLoad } from '../ui'
+import { Badge, needsReview, Problem, Title, useLoad } from '../ui'
+
+// Vendor names are untrusted: a leading = + - @ would run as a formula in a spreadsheet.
+const cell = v => `"${String(v ?? '').replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`
+
+function download(list) {
+  const cols = ['id', 'vendor_name', 'country', 'status', 'machine_status', 'score', 'summary', 'created_at']
+  const csv = [cols, ...list.map(c => cols.map(k => c[k]))].map(row => row.map(cell).join(',')).join('\n')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+  a.download = 'vendor-cases.csv'
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
 
 export default function Cases({ queue }) {
   const { data, error } = useLoad(() => api('/cases'), [])
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
+  const [params] = useSearchParams()
+  const [status, setStatus] = useState(params.get('status') || '')
   let list = data || []
-  // The queue holds what still needs a person, riskiest first.
-  if (queue) list = list.filter(c => !c.reviewed && !list.some(k => k.parent_case_id === c.id) && ['PENDING', 'REJECTED'].includes(c.status))
-    .sort((a, b) => b.score - a.score)
+  if (queue) list = needsReview(list)
   list = list.filter(c => (!status || c.status === status) &&
     `${c.id} ${c.vendor_name} ${c.country} ${c.summary}`.toLowerCase().includes(search.toLowerCase()))
   return (
@@ -23,6 +35,7 @@ export default function Cases({ queue }) {
           <option value="">All statuses</option>
           {['APPROVED', 'PENDING', 'REJECTED', 'ERROR'].map(s => <option key={s}>{s}</option>)}
         </select>
+        <button className="btn-2 ml-auto" disabled={!list.length} onClick={() => download(list)}>Export CSV</button>
       </div>
       <Problem error={error} />
       <div className="card overflow-x-auto !p-0">

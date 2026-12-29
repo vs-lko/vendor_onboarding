@@ -8,6 +8,9 @@ PENDING, REJECTED, INFO = "PENDING", "REJECTED", "INFO"
 # Name-match tiers for legal name vs bank account holder (0-100 similarity).
 NAME_NEAR_MATCH = 80   # below this: clear mismatch -> REJECTED
 NAME_EXACT_MATCH = 95  # at or above this: treated as the same name
+ADDRESS_MATCH = 80     # below this: a document shows a different address
+
+MAX_BANK_PROOF_AGE_DAYS = 183
 
 # Rule id -> (outcome, short title)
 RULES = {
@@ -23,13 +26,15 @@ RULES = {
     "R-DUP-01": (REJECTED, "Bank account or tax ID already registered to a different vendor"),
     "R-SAN-01": (REJECTED, "Name matches the sanctions / blocklist"),
     "R-INFO-01": (INFO, "Free-email domain used for a company contact"),
+    "R-ADDR-01": (PENDING, "Address on a document differs from the form"),
+    "R-DOC-03": (PENDING, "Bank proof is older than 6 months"),
     "R-CONF-01": (PENDING, "Value read by AI could not be verified in the document"),
 }
 
 # Risk score (0-100) = sum over the distinct rules fired. It only orders the review queue; it never sets a status.
 WEIGHTS = {
     "R-DUP-01": 90, "R-SAN-01": 90, "R-BANK-03": 75, "R-BANK-02": 30, "R-TAX-02": 30, "R-GEO-01": 25,
-    "R-DOC-02": 20, "R-BANK-01": 20, "R-TAX-01": 20, "R-CONF-01": 20, "R-DOC-01": 15, "R-FORM-01": 10, "R-INFO-01": 5,
+    "R-DOC-02": 20, "R-DOC-03": 15, "R-ADDR-01": 20, "R-BANK-01": 20, "R-TAX-01": 20, "R-CONF-01": 20, "R-DOC-01": 15, "R-FORM-01": 10, "R-INFO-01": 5,
 }
 
 COUNTRIES = ("IN", "US", "GB")

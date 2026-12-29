@@ -9,7 +9,7 @@ function Evidence({ id, data }) {
   const doc = data.documents.find(d => d.slot === slot)
   if (!doc) return null
   return (
-    <section className="card">
+    <section className="card print:hidden">
       <h2 className="h2">Evidence in the documents</h2>
       <div className="mb-3 flex flex-wrap gap-2">
         {data.documents.map(d => (
@@ -18,6 +18,8 @@ function Evidence({ id, data }) {
         {doc.pages > 1 && [...Array(doc.pages).keys()].map(p => <button key={p} className={p === page ? 'btn' : 'btn-2'} onClick={() => setPage(p)}>Page {p + 1}</button>)}
       </div>
       <p className="mb-2 text-xs text-slate-600">Green box: the value the AI read. Red box: it does not match the form. Read by {data.read_by[slot]}.</p>
+      {Object.values(data.evidence[slot] || {}).every(e => !e.found) &&
+        <p className="mb-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">This looks like a photo or scan, so nothing could be checked automatically. Compare the values with the image before you approve.</p>}
       <ul className="mb-3 flex flex-wrap gap-2 text-xs">
         {Object.entries(data.evidence[slot] || {}).map(([key, e]) => (
           <li key={key} className={`rounded-md px-2 py-1 ${e.found ? 'bg-green-50 text-green-900' : 'bg-amber-100 text-amber-900'}`}>
@@ -43,7 +45,7 @@ function ReviewForm({ id, onDone }) {
   }
   const ready = form.reviewer.trim().length >= 2 && form.reason.trim().length >= 5
   return (
-    <section className="card space-y-3">
+    <section className="card space-y-3 print:hidden">
       <h2 className="h2">Your decision</h2>
       <input className="input" placeholder="Your name" aria-label="Your name" value={form.reviewer} onChange={set('reviewer')} />
       <textarea className="input py-2" rows="3" placeholder="Reason (required). For 'Request info' this text is sent to the vendor." aria-label="Reason" value={form.reason} onChange={set('reason')} />
@@ -68,6 +70,7 @@ export default function CaseDetail() {
         <div className="flex items-center gap-3">
           <span className="text-sm text-slate-600">Risk <b className="text-lg text-slate-900">{c.score}</b>/100</span>
           <Badge status={c.status} />
+          <button className="btn-2 print:hidden" onClick={() => window.print()}>Print report</button>
         </div>
       </Title>
       <p className="mb-4 flex flex-wrap gap-4 text-sm">
@@ -78,7 +81,7 @@ export default function CaseDetail() {
           <Link className="underline" to={`/portal/${data.portal_token}`} target="_blank">Open the vendor's fix link</Link>}
         {c.status === 'PENDING' && !password.get() && <span className="text-slate-500">Enter the reviewer password to get the vendor link.</span>}
       </p>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2 print:block">
         <div className="space-y-4">
           <section className="card">
             <h2 className="h2">Why this decision</h2>

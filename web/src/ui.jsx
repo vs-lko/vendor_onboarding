@@ -18,7 +18,12 @@ export function Badge({ status }) {
   )
 }
 
-export const label = key => key.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase())
+// What still needs a person, riskiest first.
+export const needsReview = list => list
+  .filter(c => !c.reviewed && ['PENDING', 'REJECTED'].includes(c.status) && !list.some(k => k.parent_case_id === c.id))
+  .sort((a, b) => b.score - a.score)
+
+export const label = key => key.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase()).replace(/\bid\b/i, 'ID')
 
 export const Title = ({ title, sub, children }) => (
   <div className="mb-6 flex flex-wrap items-end justify-between gap-3">

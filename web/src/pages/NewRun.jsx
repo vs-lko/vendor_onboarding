@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, runSubmission } from '../api'
 import { Badge, Problem, Title, useLoad } from '../ui'
+import VendorForm from '../VendorForm'
 
 const STAGES = ['Intake', 'Document extraction', 'Field validation', 'Cross-reference', 'Risk checks', 'Decision', 'Communication']
 const DOT = { done: 'bg-green-600 text-white', error: 'bg-red-600 text-white', running: 'bg-blue-700 text-white animate-pulse' }
@@ -12,15 +13,12 @@ export default function NewRun() {
   const cases = useLoad(() => api('/cases'), [])
   const [sample, setSample] = useState('01_happy_path')
   const [parent, setParent] = useState(params.get('parent') || '')
-  const [files, setFiles] = useState([])
+  const [mode, setMode] = useState('sample')
   const [run, setRun] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function start() {
-    const body = new FormData()
-    if (files.length) files.forEach(f => body.append('files', f))
-    else body.append('sample', sample)
+  async function start(body) {
     if (parent) body.append('parent_case_id', parent)
     setBusy(true); setError(''); setRun({ stages: {} })
     try {
@@ -37,25 +35,29 @@ export default function NewRun() {
   const note = samples.data?.find(s => s.name === sample)
   return (
     <>
-      <Title title="New run" sub="Pick a sample, or upload a submission .json plus its PDFs." />
+      <Title title="New vendor" sub="Run a sample, or type a vendor in and attach their documents (PDF or photo)." />
       <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
         <section className="card space-y-4 self-start">
-          <label className="block text-sm font-medium">Sample submission
-            <select className="input mt-1" value={sample} onChange={e => setSample(e.target.value)} disabled={files.length > 0}>
+          <div className="grid grid-cols-2 gap-2">
+            <button className={mode === 'sample' ? 'btn' : 'btn-2'} onClick={() => setMode('sample')}>Sample</button>
+            <button className={mode === 'form' ? 'btn' : 'btn-2'} onClick={() => setMode('form')}>Fill a form</button>
+          </div>
+          {mode === 'sample' && <><label className="block text-sm font-medium">Sample submission
+            <select className="input mt-1" value={sample} onChange={e => setSample(e.target.value)}>
               {samples.data?.map(s => <option key={s.name}>{s.name}</option>)}
             </select>
           </label>
-          {note && !files.length && <p className="text-sm text-slate-600">{note.note}</p>}
-          <label className="block text-sm font-medium">Or upload your own (needs the reviewer password)
-            <input type="file" multiple accept=".json,.pdf" className="mt-1 block w-full text-sm" onChange={e => setFiles([...e.target.files])} />
-          </label>
+          {note && <p className="text-sm text-slate-600">{note.note}</p>}
+          </>}
           <label className="block text-sm font-medium">Resubmission of (needs the reviewer password)
             <select className="input mt-1" value={parent} onChange={e => setParent(e.target.value)}>
               <option value="">No, new vendor</option>
               {cases.data?.filter(c => c.status === 'PENDING').map(c => <option key={c.id} value={c.id}>Case #{c.id} · {c.vendor_name}</option>)}
             </select>
           </label>
-          <button className="btn w-full" onClick={start} disabled={busy}>{busy ? 'Running…' : 'Run onboarding'}</button>
+          {mode === 'sample'
+            ? <button className="btn w-full" disabled={busy} onClick={() => { const b = new FormData(); b.append('sample', sample); start(b) }}>{busy ? 'Running…' : 'Run onboarding'}</button>
+            : <VendorForm samples={samples.data || []} busy={busy} onSubmit={start} />}
           <Problem error={error || samples.error} />
         </section>
         <section className="card" aria-live="polite">

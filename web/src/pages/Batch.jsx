@@ -7,7 +7,7 @@ import { Badge, Problem, Title, useLoad } from '../ui'
 function byFolder(files) {
   const groups = {}
   for (const f of files) {
-    if (!/\.(json|pdf)$/i.test(f.name)) continue
+    if (!/\.(json|pdf|jpe?g|png)$/i.test(f.name)) continue
     const folder = f.webkitRelativePath.split('/').slice(0, -1).join('/')
     ;(groups[folder] ||= []).push(f)
   }

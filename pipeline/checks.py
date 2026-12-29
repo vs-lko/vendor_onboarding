@@ -4,6 +4,7 @@
 """
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 from rapidfuzz import fuzz
@@ -13,7 +14,7 @@ from stdnum.gb import vat as gb_vat
 from stdnum.in_ import gstin, pan
 from stdnum.us import ein, rtn
 
-from pipeline.rules import (FREE_EMAIL_DOMAINS, NAME_EXACT_MATCH, NAME_NEAR_MATCH, REQUIRED_DOCS,
+from pipeline.rules import (ADDRESS_MATCH, FREE_EMAIL_DOMAINS, MAX_BANK_PROOF_AGE_DAYS, NAME_EXACT_MATCH, NAME_NEAR_MATCH, REQUIRED_DOCS,
                             REQUIRED_FIELDS, RULES)
 
 BLOCKLIST = json.loads((Path(__file__).resolve().parent.parent / "data" / "blocklist.json").read_text())
@@ -43,6 +44,21 @@ def similarity(a, b):
     norm = lambda s: " ".join(w for w in re.sub(r"[^a-z0-9 ]", "", (s or "").lower()).split() if w not in SUFFIXES)
     a, b = norm(a), norm(b)
     return max(fuzz.ratio(a, b), fuzz.token_sort_ratio(a, b))
+
+
+def same_address(a, b):
+    """Word order, punctuation and an extra line (state, country) do not make two addresses different."""
+    norm = lambda s: re.sub(r"[^a-z0-9]+", " ", str(s).lower()).strip()
+    return fuzz.token_set_ratio(norm(a), norm(b)) >= ADDRESS_MATCH
+
+
+def age_in_days(iso_date):
+    """None when there is no usable date.
+    shortcut: an undated letter is not flagged; flag it once the real letters are known to carry dates."""
+    try:
+        return (date.today() - date.fromisoformat(str(iso_date))).days
+    except ValueError:
+        return None
 
 
 def doc(ex, slot):
@@ -116,6 +132,14 @@ def crossref(form, ex):
         hits.append(hit("R-TAX-02", "Tax ID on the certificate differs from the form", f"{cert['tax_id']} vs {form.get('tax_id')}"))
     if bank.get("account_number") and _clean(bank["account_number"]) != _clean(form.get("bank_account_number")):
         hits.append(hit("R-BANK-01", "Account number on the bank proof differs from the form", bank["account_number"]))
+    issued = bank.get("issue_date")
+    if (age_in_days(issued) or 0) > MAX_BANK_PROOF_AGE_DAYS:
+        hits.append(hit("R-DOC-03", "The bank proof is older than 6 months", f"dated {issued}"))
+    # the bank proof is skipped: the address printed there is often the bank branch's
+    for slot in ("tax_certificate", "company_registration"):
+        address = doc(ex, slot).get("address")
+        if address and form.get("address") and not same_address(form["address"], address):
+            hits.append(hit("R-ADDR-01", f"Address on the {slot.replace('_', ' ')} differs from the form", str(address)))
     holder = bank.get("account_holder") or form.get("bank_account_holder")
     if holder and form.get("legal_name"):
         score = similarity(form["legal_name"], holder)
