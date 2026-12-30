@@ -1,12 +1,21 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { api, password } from '../api'
-import { Badge, label, Problem, Title, useLoad } from '../ui'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { api } from '../api'
+import { Icon, label, needsReview, Problem, RiskRing, Title, useLoad, VERDICT } from '../ui'
 
 function Evidence({ id, data }) {
   const [slot, setSlot] = useState(data.documents[0]?.slot)
   const [page, setPage] = useState(0)
   const doc = data.documents.find(d => d.slot === slot)
+  const [image, setImage] = useState('')
+  useEffect(() => {
+    if (!slot) return
+    let url = '', current = true
+    setImage('')
+    api(`/cases/${id}/pages/${slot}?page=${page}`, { stream: true }).then(r => r.blob())
+      .then(blob => { if (current) setImage(url = URL.createObjectURL(blob)) }).catch(() => {})
+    return () => { current = false; URL.revokeObjectURL(url) }
+  }, [id, slot, page])
   if (!doc) return null
   return (
     <section className="card print:hidden">
@@ -27,19 +36,35 @@ function Evidence({ id, data }) {
           </li>
         ))}
       </ul>
-      <img className="w-full rounded-lg border border-slate-200" alt={`${label(slot)}, page ${page + 1}, with the values read highlighted`}
-        src={`/api/cases/${id}/pages/${slot}?page=${page}`} />
+      {image ? <img className="w-full rounded-lg border border-slate-200" alt={`${label(slot)}, page ${page + 1}, with the values read highlighted`} src={image} />
+        : <p className="animate-pulse text-sm text-slate-500">Loading the page…</p>}
     </section>
   )
 }
 
-function ReviewForm({ id, onDone }) {
-  const [form, setForm] = useState({ reviewer: '', reason: '' })
+// One click fills the reason; it stays editable.
+const REASONS = ['Verified by phone with the vendor', 'Account holder does not match the company', 'Bank account belongs to another vendor', 'Please send a clearer, recent bank letter']
+
+function ReviewForm({ id, canDraft, onDone }) {
+  const navigate = useNavigate()
+  const [form, setForm] = useState({ reviewer: sessionStorage.getItem('reviewer') || '', reason: '' })
   const [error, setError] = useState('')
+  const [drafting, setDrafting] = useState(false)
   const set = k => e => setForm({ ...form, [k]: e.target.value })
+  async function draft() {
+    setDrafting(true); setError('')
+    try {
+      const { text } = await api(`/cases/${id}/draft`, { method: 'POST' })
+      setForm(f => ({ ...f, reason: text }))
+    } catch (e) { setError(e.message) }
+    setDrafting(false)
+  }
   async function send(action) {
     try {
       await api(`/cases/${id}/review`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, action }) })
+      sessionStorage.setItem('reviewer', form.reviewer)
+      const next = needsReview(await api('/cases')).find(k => k.id !== id)
+      if (next) return navigate(`/cases/${next.id}`, { state: { saved: id } })
       setError(''); setForm({ reviewer: form.reviewer, reason: '' }); onDone()
     } catch (e) { setError(e.message) }
   }
@@ -47,8 +72,13 @@ function ReviewForm({ id, onDone }) {
   return (
     <section className="card space-y-3 print:hidden">
       <h2 className="h2">Your decision</h2>
+      <p className="text-xs text-slate-500">After you decide, the next case that needs review opens.</p>
       <input className="input" placeholder="Your name" aria-label="Your name" value={form.reviewer} onChange={set('reviewer')} />
-      <textarea className="input py-2" rows="3" placeholder="Reason (required). For 'Request info' this text is sent to the vendor." aria-label="Reason" value={form.reason} onChange={set('reason')} />
+      <div className="flex flex-wrap gap-2">
+        {REASONS.map(r => <button type="button" key={r} className="cursor-pointer rounded-full border border-slate-300 px-3 py-1.5 text-xs hover:border-indigo-500 hover:bg-indigo-50" onClick={() => setForm({ ...form, reason: r })}>{r}</button>)}
+      </div>
+      {canDraft && <button type="button" className="btn-2 !border-indigo-300 !text-indigo-800" disabled={drafting} onClick={draft}>{drafting ? 'Writing…' : 'Draft a message to the vendor with AI'}</button>}
+      <textarea className="input py-2" rows="5" placeholder="Reason (required). For 'Request info' this text is sent to the vendor." aria-label="Reason" value={form.reason} onChange={set('reason')} />
       <div className="flex flex-wrap gap-2">
         <button className="btn" disabled={!ready} onClick={() => send('APPROVE')}>Approve</button>
         <button className="btn-2" disabled={!ready} onClick={() => send('REJECT')}>Reject</button>
@@ -61,25 +91,31 @@ function ReviewForm({ id, onDone }) {
 
 export default function CaseDetail() {
   const { id } = useParams()
+  const saved = useLocation().state?.saved
   const { data, error, reload } = useLoad(() => api(`/cases/${id}`), [id])
   if (!data) return <><Title title={`Case #${id}`} /><Problem error={error} />{!error && <p>Loading…</p>}</>
   const c = data.case
+  const v = VERDICT[c.status] || VERDICT.ERROR
   return (
     <>
+      {saved && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">Decision saved for <Link className="font-semibold underline" to={`/cases/${saved}`}>case #{saved}</Link>. This is the next one waiting.</p>}
       <Title title={c.vendor_name || 'Unknown vendor'} sub={`Case #${c.id} · ${c.country} · ${new Date(c.created_at).toLocaleString()}`}>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-slate-600">Risk <b className="text-lg text-slate-900">{c.score}</b>/100</span>
-          <Badge status={c.status} />
-          <button className="btn-2 print:hidden" onClick={() => window.print()}>Print report</button>
-        </div>
+        <button className="btn-2 print:hidden" onClick={() => window.print()}>Print report</button>
       </Title>
+      <section className={`mb-5 flex flex-wrap items-center gap-5 rounded-2xl border p-5 ${v.box}`}>
+        <span className={`flex size-14 shrink-0 items-center justify-center rounded-full text-white ${v.dot}`}><Icon name={v.icon} size={30} /></span>
+        <div className="min-w-0 flex-1">
+          <div className="text-xl font-bold">{v.title}</div>
+          <p className="text-sm">{v.next}</p>
+        </div>
+        <RiskRing score={c.score} />
+      </section>
       <p className="mb-4 flex flex-wrap gap-4 text-sm">
         {c.status !== c.machine_status && <span>Machine decision was <b>{c.machine_status}</b>.</span>}
         {c.parent_case_id && <Link className="underline" to={`/cases/${c.parent_case_id}`}>Resubmission of case #{c.parent_case_id}</Link>}
         {data.children.map(k => <Link key={k} className="underline" to={`/cases/${k}`}>Resubmitted as case #{k}</Link>)}
-        {c.status === 'PENDING' && !data.children.length && data.portal_token &&
+        {c.status === 'PENDING' && !data.children.length &&
           <Link className="underline" to={`/portal/${data.portal_token}`} target="_blank">Open the vendor's fix link</Link>}
-        {c.status === 'PENDING' && !password.get() && <span className="text-slate-500">Enter the reviewer password to get the vendor link.</span>}
       </p>
       <div className="grid gap-4 xl:grid-cols-2 print:block">
         <div className="space-y-4">
@@ -99,20 +135,20 @@ export default function CaseDetail() {
           <section className="card overflow-x-auto">
             <h2 className="h2">Form vs documents</h2>
             <table className="w-full">
-              <thead><tr>{['Field', 'Vendor typed', 'Document says', 'Match'].map(h => <th key={h} className="th">{h}</th>)}</tr></thead>
+              <thead><tr>{['Field', 'On the form', 'Document says', 'Match'].map(h => <th key={h} className="th">{h}</th>)}</tr></thead>
               <tbody>
                 {data.comparison.map((r, i) => (
                   <tr key={i} className={r.match ? '' : 'bg-red-50'}>
                     <td className="td">{label(r.field)}<span className="block text-xs text-slate-500">{label(r.slot)}</span></td>
-                    <td className="td break-all">{r.form}</td>
-                    <td className="td break-all">{r.document}</td>
+                    <td className="td break-words">{r.form}</td>
+                    <td className="td break-words">{r.document}</td>
                     <td className="td whitespace-nowrap">{r.match ? '✓ Yes' : '✕ No'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </section>
-          {['PENDING', 'REJECTED'].includes(c.status) && <ReviewForm id={c.id} onDone={reload} />}
+          {['PENDING', 'REJECTED', 'ERROR'].includes(c.status) && <ReviewForm key={c.id} id={c.id} canDraft={c.status === 'PENDING' && data.hits.some(h => h.severity === 'PENDING')} onDone={reload} />}
           {data.reviews.length > 0 && (
             <section className="card">
               <h2 className="h2">Review history</h2>

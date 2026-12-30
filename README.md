@@ -2,7 +2,7 @@
 
 Takes a vendor submission (a form plus three PDFs) and returns **APPROVED / PENDING / REJECTED** with the reasoning, an audit trail, and the message to send back. Built for the Zamp AI Solutions Analyst case study (PS-2).
 
-**Design principle: the AI reads, plain code decides.** An LLM extracts fields from the documents. Every status comes from named, deterministic rules (`R-BANK-03`, ...), so any decision can be explained and audited.
+**Design principle: the AI reads, plain code decides.** An LLM extracts fields from the documents and, when asked, drafts the message to a vendor for the reviewer to edit. Every status comes from named, deterministic rules (`R-BANK-03`, ...), so any decision can be explained and audited.
 
 ## Run it
 ```
@@ -20,12 +20,19 @@ Frontend development: `npm run dev` in `web/` (proxies `/api` to port 8000).
 Push this folder to a GitHub repository, then in Render choose **New > Blueprint** and pick it (`render.yaml`). Enter the three keys when asked. The free host sleeps when idle and wipes its disk on restart, so the sample cases are re-seeded from `data/extraction_cache.json`.
 
 ## What the app does
+
+Two sides, chosen on the start page:
+
+- **Vendor** (open): drop three documents, check the pre-filled form, submit, get a reference number and a private status link. No rules or risk score are shown.
+- **Reviewer**: everything below. Open to anyone in this demo; set `REQUIRE_PASSWORD=1` (and `REVIEW_PASSWORD`) and the server locks every case endpoint.
+
+After a decision the next case waiting for review opens, and common reasons are one click.
 | Screen | Purpose |
 |---|---|
 | Dashboard | Key numbers, cases needing attention, latest submissions, daily trend, why vendors get stopped, countries |
-| New vendor | A sample, or a form with drag-and-drop PDFs, with each stage shown as it executes |
+| New vendor | Drop the three documents together: each is recognised and the form is filled from them, with format checks as you type. Or run a sample. Each stage is shown as it executes |
 | Rulebook | Every rule, its outcome and the matching thresholds, in plain words |
-| Cases / Review queue | Search, filter and CSV export; the queue lists unreviewed pending and rejected cases, highest risk first |
+| Cases | Two tabs: Needs review (unreviewed pending and rejected, highest risk first) and All cases (search, filter, CSV export) |
 | Case | Reasons, form vs documents, highlighted evidence on the PDF, approve / reject / request info, messages, audit trail, printable report |
 | Batch | Several samples, or a folder with one subfolder per vendor |
 | Vendor portal | Private link where a pending vendor fixes and resubmits; it never shows why someone was rejected |
@@ -74,6 +81,9 @@ Happy path; near-match name (PENDING); clear name mismatch (REJECTED); wrong tax
 - Extraction results are cached by file hash, so repeat runs are identical and use no API quota.
 
 ## Known limits
+
+- Vendor submissions are open and not rate limited, so they can use up the free AI quota.
+- A form filled from the documents agrees with them by construction. The documents are still checked against each other and against the rules.
 - Photos (JPG/PNG) and scanned PDFs are read by the AI but have no text to verify against, so the case goes to a person.
 - A bank letter with no date is not flagged as old.
 - The blocklist is a plain fuzzy name match, not a real sanctions screening.

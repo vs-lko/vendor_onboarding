@@ -104,7 +104,7 @@ def intake(form, folder):
 
 def confidence(evidence):
     """Deciding values the AI reported that do not appear in the document's own text (scan, or a misread)."""
-    return [hit("R-CONF-01", f"Could not verify '{f}' in the {slot.replace('_', ' ')}", str(e["value"]))
+    return [hit("R-CONF-01", f"Could not verify the {f.replace('_', ' ')} in the {slot.replace('_', ' ')}", str(e["value"]))
             for slot, fields in evidence.items() for f, e in fields.items() if f in KEY_FIELDS and not e["found"]]
 
 

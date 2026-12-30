@@ -8,6 +8,7 @@ export async function api(path, options = {}) {
     ...options,
     headers: { 'x-review-password': password.get(), ...options.headers },
   })
+  if (res.status === 401 && path !== '/login') window.location.hash = '#/login'
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     throw new Error(typeof body.detail === 'string' ? body.detail : `Request failed (${res.status})`)

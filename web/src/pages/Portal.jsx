@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import { Badge, label, Problem, useLoad } from '../ui'
+import { Badge, label, Logo, Problem, useLoad } from '../ui'
 
 export default function Portal() {
   const { token } = useParams()
@@ -28,13 +28,14 @@ export default function Portal() {
 
   return (
     <main className="mx-auto max-w-2xl p-4 md:p-8">
-      <h1 className="mb-1 text-2xl font-bold">Vendor onboarding</h1>
+      <h1 className="mb-1 flex items-center gap-3 text-2xl font-bold"><Logo />Vendor onboarding</h1>
       <p className="mb-5 text-sm text-slate-600">Demo system. Upload test data only.</p>
       <Problem error={error} />
       {data && (
         <>
           <section className="card mb-4">
             <div className="mb-3 flex items-center justify-between gap-3"><b>{data.vendor}</b><Badge status={data.status} /></div>
+            <p className="mb-3 text-xs text-slate-500">Reference {data.reference}. Keep this page's address to check back.</p>
             <pre className="whitespace-pre-wrap font-sans text-sm">{data.message}</pre>
             {data.next_token && <button className="btn-2 mt-3" onClick={() => navigate(`/portal/${data.next_token}`)}>See your latest submission</button>}
           </section>
@@ -47,8 +48,14 @@ export default function Portal() {
                 </label>
               ))}
               {data.documents.map(slot => (
-                <label key={slot} className="block text-sm font-medium">{label(slot)} (leave empty to keep the previous file)
-                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="mt-1 block w-full text-sm" onChange={e => setFiles({ ...files, [slot]: e.target.files[0] })} />
+                <label key={slot} className="drop !py-5 focus-within:border-indigo-500"
+                  onDragOver={e => e.preventDefault()}
+                  onDrop={e => { e.preventDefault(); setFiles({ ...files, [slot]: e.dataTransfer.files[0] }) }}>
+                  <span className="text-sm font-semibold">{label(slot)}</span>
+                  <span className={`text-xs ${files[slot] ? 'text-emerald-800' : 'text-slate-500'}`}>
+                    {files[slot] ? `✓ ${files[slot].name}` : 'Drop a new PDF or photo, or click. Leave empty to keep the previous file.'}
+                  </span>
+                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" onChange={e => setFiles({ ...files, [slot]: e.target.files[0] })} />
                 </label>
               ))}
               <button className="btn" disabled={busy}>{busy ? 'Checking…' : 'Submit'}</button>

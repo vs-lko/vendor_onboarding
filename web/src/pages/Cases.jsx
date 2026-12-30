@@ -16,27 +16,35 @@ function download(list) {
   URL.revokeObjectURL(a.href)
 }
 
-export default function Cases({ queue }) {
+export default function Cases() {
   const { data, error } = useLoad(() => api('/cases'), [])
   const [search, setSearch] = useState('')
-  const [params] = useSearchParams()
+  // The tab lives in the address, so Back and links from the dashboard open the right one.
+  const [params, setParams] = useSearchParams()
+  const queue = !params.get('status') && params.get('tab') !== 'all'
   const [status, setStatus] = useState(params.get('status') || '')
-  let list = data || []
-  if (queue) list = needsReview(list)
+  const waiting = needsReview(data || [])
+  let list = queue ? waiting : data || []
   list = list.filter(c => (!status || c.status === status) &&
     `${c.id} ${c.vendor_name} ${c.country} ${c.summary}`.toLowerCase().includes(search.toLowerCase()))
   return (
     <>
-      <Title title={queue ? 'Review queue' : 'Cases'}
-        sub={queue ? 'Pending and rejected cases nobody has looked at yet, highest risk first.' : 'Every run, newest first.'} />
+      <Title title="Cases" />
+      <div className="mb-3 flex w-fit gap-1 rounded-xl bg-slate-200/70 p-1">
+        {[[true, `Needs review (${waiting.length})`, {}], [false, `All cases (${data?.length || 0})`, { tab: 'all' }]].map(([mine, name, to]) => (
+          <button key={name} className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold ${queue === mine ? 'bg-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+            aria-pressed={queue === mine} onClick={() => { setStatus(''); setParams(to) }}>{name}</button>
+        ))}
+      </div>
       <div className="mb-3 flex flex-wrap gap-3">
         <input className="input max-w-xs" placeholder="Search vendor, rule, country" aria-label="Search" value={search} onChange={e => setSearch(e.target.value)} />
         <select className="input max-w-48" aria-label="Status" value={status} onChange={e => setStatus(e.target.value)}>
           <option value="">All statuses</option>
-          {['APPROVED', 'PENDING', 'REJECTED', 'ERROR'].map(s => <option key={s}>{s}</option>)}
+          {(queue ? ['PENDING', 'REJECTED'] : ['APPROVED', 'PENDING', 'REJECTED', 'ERROR']).map(s => <option key={s}>{s}</option>)}
         </select>
         <button className="btn-2 ml-auto" disabled={!list.length} onClick={() => download(list)}>Export CSV</button>
       </div>
+      <p className="mb-3 text-sm text-slate-600">{queue ? 'Waiting for a decision, highest risk first.' : 'Every run, newest first.'}</p>
       <Problem error={error} />
       <div className="card overflow-x-auto !p-0">
         <table className="w-full">
@@ -49,7 +57,7 @@ export default function Cases({ queue }) {
                 <td className="td">{c.country}</td>
                 <td className="td"><Badge status={c.status} />{c.status !== c.machine_status && <span className="block text-xs text-slate-500">was {c.machine_status}</span>}</td>
                 <td className="td font-semibold tabular-nums">{c.score}</td>
-                <td className="td">{c.summary}</td>
+                <td className="td whitespace-nowrap">{c.summary}</td>
                 <td className="td whitespace-nowrap text-slate-500">{new Date(c.created_at).toLocaleString()}</td>
               </tr>
             ))}

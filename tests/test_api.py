@@ -14,6 +14,7 @@ from pipeline import checks, comms, evidence
 from seed import SAMPLES, seed
 
 PASSWORD = {"x-review-password": "test-password"}
+NOBODY = {"x-review-password": ""}
 EXPECTED = json.loads((SAMPLES / "expected.json").read_text())
 
 
@@ -22,7 +23,7 @@ def client():
     con = db.connect()
     seed(con)  # runs every sample in order through the real runner
     con.close()
-    return TestClient(app)
+    return TestClient(app, headers=PASSWORD)  # signed in; NOBODY removes it
 
 
 def by_name(client):
@@ -52,13 +53,13 @@ def test_value_missing_from_the_document_fires_confidence_rule():
 def test_detail_and_page_image(client):
     case = by_name(client)["01_happy_path"]
     detail = client.get(f"/api/cases/{case['id']}").json()
-    assert detail["portal_token"] is None and all(c["match"] for c in detail["comparison"])
+    assert detail["portal_token"] and all(c["match"] for c in detail["comparison"])
     image = client.get(f"/api/cases/{case['id']}/pages/bank_proof")
     assert image.content.startswith(b"\x89PNG")
 
 
 def test_upload_needs_password(client):
-    r = client.post("/api/runs", files={"files": ("submission.json", b"{}")})
+    r = client.post("/api/runs", headers=NOBODY, files={"files": ("submission.json", b"{}")})
     assert r.status_code == 401
 
 
@@ -66,7 +67,7 @@ def test_review_needs_password_and_keeps_machine_status(client):
     case = by_name(client)["03_name_clear_mismatch"]
     url = f"/api/cases/{case['id']}/review"
     body = {"action": "APPROVE", "reviewer": "Asha", "reason": "Verified by phone with the bank"}
-    assert client.post(url, json=body).status_code == 401
+    assert client.post(url, json=body, headers=NOBODY).status_code == 401
     assert client.post(url, json=body, headers=PASSWORD).status_code == 200
     after = client.get(f"/api/cases/{case['id']}").json()["case"]
     assert (after["status"], after["machine_status"]) == ("APPROVED", "REJECTED")
@@ -97,7 +98,7 @@ def test_name_mismatch_is_flagged_in_the_comparison(client):
 
 
 def test_linking_a_resubmission_needs_password(client):
-    r = client.post("/api/runs", data={"sample": "01_happy_path", "parent_case_id": "1"})
+    r = client.post("/api/runs", headers=NOBODY, data={"sample": "01_happy_path", "parent_case_id": "1"})
     assert r.status_code == 401
 
 
@@ -150,3 +151,55 @@ def test_portal_does_not_ask_for_a_fix_when_only_our_check_is_needed(client):
     token = con.execute("SELECT portal_token FROM cases WHERE id=?", (case_id,)).fetchone()[0]
     con.close()
     assert client.get(f"/api/portal/{token}").json()["can_resubmit"] is False
+
+
+def test_a_read_document_says_what_it_is_and_fills_the_form(client):
+    def read(slot):
+        data = (SAMPLES / "01_happy_path" / f"{slot}.pdf").read_bytes()
+        return client.post("/api/read", headers=NOBODY, files={"file": (f"{slot}.pdf", data)})
+    expected = json.loads((SAMPLES / "01_happy_path" / "submission.json").read_text())
+    bank = read("bank_proof").json()
+    assert bank["slot"] == "bank_proof" and bank["fields"]["bank_account_number"] == expected["bank_account_number"]
+    assert read("tax_certificate").json()["fields"]["country"] == "IN"
+
+
+def test_typing_check_flags_a_wrong_tax_id(client):
+    body = {"country": "US", "tax_id": "29AAGCB7383J1Z4"}
+    assert list(client.post("/api/check", json=body).json()) == ["tax_id"]
+    assert client.post("/api/check", json={"country": "IN"}).json() == {}
+
+
+def test_case_data_is_closed_without_the_password(client):
+    for url in ("/api/cases", "/api/cases/1", "/api/cases/1/pages/bank_proof", "/api/analytics", "/api/login"):
+        assert client.get(url, headers=NOBODY).status_code == 401, url
+    assert client.get("/api/login").status_code == 200
+
+
+def test_a_vendor_can_apply_without_a_password_and_sees_no_rules(client):
+    folder = SAMPLES / "01_happy_path"
+    files = [("files", (f.name, f.read_bytes())) for f in sorted(folder.iterdir())]
+    r = client.post("/api/apply", headers=NOBODY, files=files)
+    assert r.status_code == 200 and set(r.json()) == {"reference", "token"}
+    seen = client.get(f"/api/portal/{r.json()['token']}", headers=NOBODY).text
+    assert r.json()["reference"] in seen and "R-" not in seen
+    assert client.post("/api/apply", headers=NOBODY, files=files[-1:] if files[-1][1][0].endswith(".json") else [files[2]]).status_code == 400
+
+
+def test_with_the_lock_off_no_password_is_needed(client, monkeypatch):
+    monkeypatch.delenv("REQUIRE_PASSWORD")
+    for url in ("/api/cases", "/api/analytics", "/api/login"):
+        assert client.get(url, headers=NOBODY).status_code == 200, url
+
+
+def test_draft_is_only_for_what_a_vendor_may_hear_and_sends_nothing(client, monkeypatch):
+    prompts = []
+    monkeypatch.setattr("pipeline.llm.ask", lambda prompt, **_: (prompts.append(prompt) or "Please send a new letter.", "test"))
+    cases = by_name(client)
+    case = cases["04_wrong_tax_id_for_country"]
+    url = f"/api/cases/{case['id']}/draft"
+    before = client.get(f"/api/cases/{case['id']}").json()["messages"]
+    assert client.post(url, headers=NOBODY).status_code == 401
+    assert client.post(url).json() == client.post(url).json() == {"text": "Please send a new letter."}
+    assert len(prompts) == 1 and "tax ID" in prompts[0]
+    assert client.get(f"/api/cases/{case['id']}").json()["messages"] == before
+    assert client.post(f"/api/cases/{cases['06_duplicate_bank_account']['id']}/draft").status_code == 409

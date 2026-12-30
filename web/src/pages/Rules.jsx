@@ -11,7 +11,7 @@ export default function Rules() {
   const { data, error } = useLoad(() => api('/rules'), [])
   return (
     <>
-      <Title title="Rulebook" sub="The AI only reads documents. These rules, written in plain code, make every decision." />
+      <Title title="Rulebook" sub="AI reads the documents and drafts messages for the reviewer to edit. These rules, written in plain code, make every decision." />
       <Problem error={error} />
       <div className="mb-4 grid gap-4 md:grid-cols-3">
         {Object.entries(MEANING).map(([status, text]) => (

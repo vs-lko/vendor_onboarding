@@ -2,11 +2,16 @@
 
 @media print { .card { break-inside: avoid; box-shadow: none; margin-bottom: 12px; } }
 
-body { @apply bg-slate-50 text-slate-900 antialiased; }
-.card { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm; }
-.h2 { @apply mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500; }
-.btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-blue-900 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40; }
-.btn-2 { @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold hover:bg-slate-100 disabled:opacity-40; }
-.input { @apply min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm; }
-.th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
-.td { @apply border-t border-slate-100 px-3 py-2.5 text-sm align-top; }
+body { @apply bg-slate-100 text-slate-900 antialiased; font-family: "Segoe UI Variable Text", Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+.card { @apply rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_8px_24px_-12px_rgb(15_23_42/0.10)]; }
+.h2 { @apply mb-3 text-xs font-bold uppercase tracking-wider text-slate-500; }
+.btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40; }
+.btn-2 { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:opacity-40; }
+.input { @apply min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal transition focus:border-indigo-500; }
+.th { @apply bg-slate-50 px-3 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500; }
+.td { @apply border-t border-slate-100 px-3 py-3 text-sm align-top; }
+.step { @apply flex items-center gap-3 text-lg font-bold; }
+.step > span { @apply flex size-8 items-center justify-center rounded-full bg-indigo-600 text-sm text-white; }
+.drop { @apply flex w-full cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-10 text-center transition hover:border-indigo-400 hover:bg-indigo-50/60; }
+.drop-over { @apply border-indigo-500 bg-indigo-50; }
