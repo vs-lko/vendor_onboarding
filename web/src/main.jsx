@@ -5,7 +5,6 @@ import './index.css'
 import { api, password } from './api'
 import { Icon, Logo, needsReview } from './ui'
 import Overview from './pages/Overview'
-import NewRun from './pages/NewRun'
 import Cases from './pages/Cases'
 import CaseDetail from './pages/CaseDetail'
 import Batch from './pages/Batch'
@@ -18,7 +17,6 @@ import Vendor from './pages/Vendor'
 // [path, label, icon path]
 const NAV = [
   ['/dashboard', 'Dashboard', 'M3 12h7V3H3zM14 21h7v-9h-7zM14 8h7V3h-7zM3 21h7v-5H3z'],
-  ['/run', 'New vendor', 'M12 5v14M5 12h14'],
   ['/cases', 'Cases', 'M4 6h16M4 12h16M4 18h16'],
   ['/batch', 'Batch', 'M4 4h12v12H4zM8 20h12V8'],
   ['/rules', 'Rulebook', 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 9h6M9 13h6'],
@@ -67,7 +65,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <Route path="/portal/:token" element={<Portal />} />
         <Route element={<Shell />}>
           <Route path="/dashboard" element={<Overview />} />
-          <Route path="/run" element={<NewRun />} />
           <Route path="/cases" element={<Cases />} />
           <Route path="/cases/:id" element={<CaseDetail />} />
           <Route path="/batch" element={<Batch />} />

@@ -76,7 +76,6 @@ export default function Overview() {
         </div>
         <div className="flex flex-wrap gap-3">
           {queue.length > 0 && <Link className="btn-2 !border-transparent !bg-white !text-indigo-800" to="/cases">Review now</Link>}
-          <Link className="btn !bg-slate-950 hover:!bg-slate-800" to="/run"><Icon name="upload" size={18} />New vendor</Link>
         </div>
       </section>
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-5">

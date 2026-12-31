@@ -17,8 +17,7 @@ const PRIORITY = ['bank_proof', 'company_registration', 'tax_certificate']
 
 let nextId = 0
 
-// `samples` is only passed on the reviewer side.
-export default function VendorForm({ samples, busy, onSubmit, submitLabel = 'Check this vendor' }) {
+export default function VendorForm({ busy, onSubmit, submitLabel = 'Check this vendor' }) {
   const [items, setItems] = useState([]) // {id, file, status: reading|done|error, slot, fields, error}
   const [typed, setTyped] = useState({})
   const [checks, setChecks] = useState({})
@@ -53,19 +52,6 @@ export default function VendorForm({ samples, busy, onSubmit, submitLabel = 'Che
     fresh.forEach(read)
   }
 
-  // Start from a sample, then change any field to see which rule catches it.
-  async function prefill(name) {
-    if (!name) return
-    try {
-      const { documents, ...form } = await (await fetch(`/api/samples/${name}`)).json()
-      const loaded = await Promise.all(documents.map(async slot => {
-        const blob = await (await fetch(`/api/samples/${name}/${slot}`)).blob()
-        return { id: ++nextId, status: 'done', slot, file: new File([blob], `${slot}.pdf`, { type: 'application/pdf' }) }
-      }))
-      setTyped(form); setItems(loaded); setError('')
-    } catch { setError('Could not load that example.') }
-  }
-
   const checked = JSON.stringify(values)
   useEffect(() => {
     let current = true
@@ -94,10 +80,6 @@ export default function VendorForm({ samples, busy, onSubmit, submitLabel = 'Che
           <h2 className="step"><span>1</span>Drop the documents</h2>
           <div className="flex flex-wrap gap-2">
             {items.length > 0 && <button type="button" className="btn-2" onClick={() => { setItems([]); setTyped({}); setError('') }}>Start over</button>}
-            {samples && <select className="input !w-auto" value="" aria-label="Fill from an example" onChange={e => prefill(e.target.value)}>
-              <option value="">Or fill from an example…</option>
-              {samples.map(s => <option key={s.name}>{s.name}</option>)}
-            </select>}
           </div>
         </div>
         <button type="button" onClick={() => picker.current.click()}
