@@ -9,7 +9,6 @@ import Cases from './pages/Cases'
 import CaseDetail from './pages/CaseDetail'
 import Batch from './pages/Batch'
 import Portal from './pages/Portal'
-import Rules from './pages/Rules'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Vendor from './pages/Vendor'
@@ -19,7 +18,6 @@ const NAV = [
   ['/dashboard', 'Dashboard', 'M3 12h7V3H3zM14 21h7v-9h-7zM14 8h7V3h-7zM3 21h7v-5H3z'],
   ['/cases', 'Cases', 'M4 6h16M4 12h16M4 18h16'],
   ['/batch', 'Batch', 'M4 4h12v12H4zM8 20h12V8'],
-  ['/rules', 'Rulebook', 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 9h6M9 13h6'],
 ]
 
 function Shell() {
@@ -68,7 +66,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <Route path="/cases" element={<Cases />} />
           <Route path="/cases/:id" element={<CaseDetail />} />
           <Route path="/batch" element={<Batch />} />
-          <Route path="/rules" element={<Rules />} />
         </Route>
       </Routes>
     </HashRouter>

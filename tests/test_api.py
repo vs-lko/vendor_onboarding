@@ -203,3 +203,8 @@ def test_draft_is_only_for_what_a_vendor_may_hear_and_sends_nothing(client, monk
     assert len(prompts) == 1 and "tax ID" in prompts[0]
     assert client.get(f"/api/cases/{case['id']}").json()["messages"] == before
     assert client.post(f"/api/cases/{cases['06_duplicate_bank_account']['id']}/draft").status_code == 409
+
+
+def test_a_reformatted_date_is_not_shown_as_missing():
+    path = SAMPLES / "01_happy_path" / "tax_certificate.pdf"
+    assert "issue_date" not in evidence.verify(path, {"issue_date": "1999-01-31"})

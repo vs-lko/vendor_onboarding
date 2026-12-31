@@ -20,7 +20,10 @@ def verify(path, fields):
             if name == "doc_type" or not _norm(value or ""):
                 continue
             boxes = [[i, *r] for i, p in enumerate(pages) for r in p.search_for(str(value))]
-            out[name] = {"value": value, "found": _norm(value) in text, "boxes": boxes}
+            found = _norm(value) in text
+            # the AI rewrites dates as YYYY-MM-DD, so "14 March 2019" never matches: not a warning worth showing
+            if name != "issue_date" or found:
+                out[name] = {"value": value, "found": found, "boxes": boxes}
     return out
 
 

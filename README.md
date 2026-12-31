@@ -30,7 +30,6 @@ After a decision the next case waiting for review opens, and common reasons are 
 | Screen | Purpose |
 |---|---|
 | Dashboard | Key numbers, cases needing attention, latest submissions, daily trend, why vendors get stopped, countries |
-| Rulebook | Every rule, its outcome and the matching thresholds, in plain words |
 | Cases | Two tabs: Needs review (unreviewed pending and rejected, highest risk first) and All cases (search, filter, CSV export) |
 | Case | Reasons, form vs documents, highlighted evidence on the PDF, approve / reject / request info, messages, audit trail, printable report |
 | Batch | Several samples, or a folder with one subfolder per vendor |
